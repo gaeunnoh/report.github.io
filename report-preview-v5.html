@@ -1,0 +1,2373 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>테스트 설문 분석 — CNT (v5 프리뷰)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --accent: #4f63d2;
+    --accent-d: #3a4fb0;
+    --accent-soft: #eef1fb;
+    --accent-tint: #f5f7fd;
+    --dark: #0F0F10;
+    --ink: #1A1A1A;
+    --ink2: #374151;
+    --muted: #6B7280;
+    --soft: #9CA3AF;
+    --hair: #E5E7EB;
+    --hair2: #EEEEEE;
+    --paper: #FFFFFF;
+    --bg: #F5F5F4;
+    --marker: rgba(254, 240, 138, .4);
+    --radius: 14px;
+    --radius-lg: 20px;
+    --font: 'Noto Sans KR', 'Noto Sans TC', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    --frame-max: 1180px;
+    --toc-width: 280px;
+    --toc-gap: 32px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+    font-family: var(--font); -webkit-font-smoothing: antialiased;
+    font-feature-settings: "tnum"; font-size: 17px; line-height: 1.75;
+  }
+  a { color: inherit; }
+
+  /* ── Sticky country switcher (top) ── */
+  .switcher {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(255,255,255,.92); backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--hair);
+    padding: 10px 24px;
+  }
+  .switcher-inner {
+    width: fit-content;
+    max-width: 1180px;
+    margin: 0 auto;
+    display: flex; align-items: center; gap: 16px;
+  }
+  @media (min-width: 1480px) {
+    .switcher-inner {
+      /* 와이드뷰에서는 page-wide 폭까지 늘어날 여지를 둠 */
+      max-width: calc(var(--toc-width) + var(--toc-gap) + 1180px);
+    }
+  }
+  .switcher .home {
+    font-size: 13px; font-weight: 700; color: var(--muted);
+    text-decoration: none; padding: 7px 12px; border-radius: 8px;
+    transition: background .12s, color .12s; white-space: nowrap;
+  }
+  .switcher .home:hover { background: var(--accent-soft); color: var(--accent); }
+  .switcher-chips {
+    display: flex; gap: 6px; overflow-x: auto;
+    scrollbar-width: thin; padding: 2px 0;
+  }
+  .switcher-chips::-webkit-scrollbar { height: 4px; }
+  .switcher-chips::-webkit-scrollbar-thumb { background: var(--hair); border-radius: 2px; }
+  .chip {
+    flex-shrink: 0; padding: 7px 16px; border-radius: 100px;
+    font-size: 13px; font-weight: 700; color: var(--muted);
+    background: transparent; border: 1px solid transparent;
+    text-decoration: none; white-space: nowrap;
+    transition: background .12s, color .12s, border-color .12s;
+  }
+  .chip:hover { background: var(--accent-soft); color: var(--accent-d); }
+  .chip.current { background: var(--dark); color: var(--paper); border-color: var(--dark); }
+  .chip.integration { background: var(--accent-soft); color: var(--accent-d); border-color: var(--accent-soft); }
+  .chip.integration:hover { background: var(--accent); color: var(--paper); }
+
+  /* ── Page layout (default: TOC inside) ── */
+  .page {
+    max-width: var(--frame-max); margin: 0 auto;
+    padding: 24px 16px 48px;
+  }
+  .frame {
+    background: var(--paper); border: 1px solid #EAEAEA;
+    border-radius: var(--radius-lg); overflow: hidden;
+    box-shadow: 0 12px 40px rgba(15,15,16,.08), 0 2px 8px rgba(15,15,16,.04);
+  }
+
+  /* ── Default: TOC outside는 와이드뷰 전용이라 평소엔 숨김 ── */
+  .toc-outside { display: none; }
+
+  /* ── Wide layout (≥1480px): TOC outside frame, viewport-fixed ── */
+  @media (min-width: 1480px) {
+    .toc-outside { display: block; }
+    :root { --frame-max: 1180px; }
+    .page-wide {
+      display: grid;
+      grid-template-columns: var(--toc-width) var(--frame-max);
+      gap: var(--toc-gap);
+      justify-content: center;
+      max-width: none;
+      padding: 32px 24px 48px;
+    }
+    .toc-outside {
+      position: sticky;
+      top: 76px;
+      align-self: start;
+      max-height: calc(100vh - 96px);
+      overflow-y: auto;
+      padding: 22px 18px 24px;
+      background: var(--paper);
+      border: 1px solid var(--hair);
+      border-radius: 14px;
+      box-shadow: 0 4px 16px rgba(15,15,16,.05), 0 1px 3px rgba(15,15,16,.03);
+    }
+    .toc-outside .toc-eyebrow { margin-bottom: 12px; }
+    .body-wrap .toc-inside { display: none; }
+    .body-wrap { grid-template-columns: 1fr !important; }
+    .content { padding: 40px 48px 56px; }
+  }
+
+  /* ── Hero ── */
+  .hero {
+    background: var(--dark); color: var(--paper);
+    padding: 48px 56px 44px; position: relative; overflow: hidden;
+  }
+  .hero::after {
+    content: ""; position: absolute; right: -120px; top: -120px;
+    width: 380px; height: 380px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(79,99,210,.22), transparent 70%);
+  }
+  .hero-eyebrow {
+    position: relative; font-size: 12px; font-weight: 800;
+    color: var(--accent); letter-spacing: .18em; text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .hero-title {
+    position: relative; font-size: 40px; font-weight: 800;
+    line-height: 1.25; letter-spacing: -.02em; margin: 0 0 14px;
+  }
+  .hero-title .country {
+    color: var(--accent);
+    background: linear-gradient(transparent 65%, rgba(129, 140, 248, .35) 65%);
+    padding: 0 4px;
+  }
+  .hero-sub {
+    position: relative; font-size: 16px; color: var(--soft);
+    line-height: 1.75; max-width: 740px; margin: 0;
+  }
+  .hero-stats {
+    position: relative; display: flex; gap: 44px;
+    margin-top: 28px; padding-top: 24px;
+    border-top: 1px solid rgba(255,255,255,.10); flex-wrap: wrap;
+  }
+  .hero-stat .lbl {
+    font-size: 11px; font-weight: 700; color: var(--soft);
+    letter-spacing: .08em; text-transform: uppercase; margin-bottom: 8px;
+  }
+  .hero-stat .val {
+    font-size: 26px; font-weight: 800; color: var(--paper);
+    letter-spacing: -.02em; line-height: 1;
+  }
+  .hero-stat .val .accent { color: var(--accent); }
+  .hero-stat .val i {
+    font-size: 14px; color: var(--soft); font-weight: 600;
+    font-style: normal; margin-left: 3px;
+  }
+
+  /* ── Inside layout (TOC inside frame for <1480px) ── */
+  .body-wrap {
+    display: grid; grid-template-columns: 280px 1fr;
+    background: var(--bg);
+  }
+  @media (max-width: 980px) {
+    .body-wrap { grid-template-columns: 1fr; }
+    .body-wrap .toc-inside { display: none; }
+  }
+  .toc-inside {
+    position: sticky; top: 56px; align-self: start;
+    max-height: calc(100vh - 64px); overflow-y: auto;
+    padding: 28px 14px 28px 28px; border-right: 1px solid var(--hair);
+    background: var(--bg);
+  }
+  .toc-eyebrow {
+    font-size: 11px; font-weight: 800; color: var(--soft);
+    letter-spacing: .14em; text-transform: uppercase; margin: 0 0 14px;
+  }
+  .toc-list { list-style: none; margin: 0; padding: 0; }
+  .toc-list li { margin: 1px 0; }
+  .toc-list a {
+    display: block; text-decoration: none; color: var(--muted);
+    font-size: 15px; font-weight: 600;
+    padding: 8px 12px 8px 14px;
+    border-left: 2px solid transparent; border-radius: 0 6px 6px 0;
+    transition: background .12s, color .12s, border-color .12s;
+  }
+  .toc-list a:hover { color: var(--ink); background: rgba(15,15,16,.035); }
+  .toc-list a.active {
+    color: var(--accent-d); font-weight: 700;
+    border-left-color: var(--accent); background: var(--accent-soft);
+  }
+  .toc-list .l1 > a { font-weight: 700; color: var(--ink); font-size: 15px; margin-top: 6px; }
+  .toc-list .l1:first-child > a { margin-top: 0; }
+  .toc-list .l2 > a { padding-left: 22px; font-size: 14.5px; }
+  .toc-divider { height: 1px; background: var(--hair2); margin: 12px 10px; }
+
+  .content { padding: 40px 44px 56px; min-width: 0; }
+  @media (max-width: 720px) { .content { padding: 28px 20px 36px; } }
+
+  /* ── Sections ── */
+  .sec { margin-bottom: 56px; scroll-margin-top: 80px; }
+  .sec-eyebrow {
+    font-size: 11px; font-weight: 800; color: var(--accent);
+    letter-spacing: .14em; text-transform: uppercase; margin: 0 0 8px;
+  }
+  .sec-title {
+    font-size: 28px; font-weight: 800; color: var(--ink);
+    line-height: 1.3; letter-spacing: -.02em; margin: 0 0 10px;
+  }
+  .sec-sub {
+    font-size: 15.5px; color: var(--muted); line-height: 1.7; margin: 0 0 26px;
+  }
+  .sec-divider {
+    display: flex; align-items: center; gap: 14px; margin: 56px 0 32px;
+  }
+  .sec-divider::before, .sec-divider::after {
+    content: ""; flex: 1; height: 1px; background: var(--hair2);
+  }
+  .sec-divider .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+
+  /* ── 주목할 점 (always 3 columns) ── */
+  .points-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+    margin: 8px 0;
+  }
+  .point-card {
+    background: var(--paper); border: 1px solid var(--hair);
+    border-radius: var(--radius); padding: 24px 22px 20px;
+    transition: transform .15s, box-shadow .15s; min-width: 0;
+  }
+  .point-card:hover {
+    transform: translateY(-2px); box-shadow: 0 8px 24px rgba(15,15,16,.07);
+  }
+  .point-rank {
+    font-size: 48px; font-weight: 800; color: var(--accent);
+    line-height: 1; letter-spacing: -.04em; margin-bottom: 12px;
+  }
+  .point-label {
+    font-size: 12px; font-weight: 800; color: var(--soft);
+    letter-spacing: .14em; text-transform: uppercase; margin-bottom: 8px;
+  }
+  .point-body {
+    font-size: 15px; color: var(--ink2); line-height: 1.75;
+    margin: 0; font-weight: 500; word-break: keep-all;
+  }
+  .point-body strong { color: var(--ink); font-weight: 800; }
+
+  /* ── Question block ── */
+  .q-block {
+    background: var(--paper); border: 1px solid var(--hair);
+    border-radius: var(--radius); padding: 26px 28px;
+    margin-bottom: 16px; scroll-margin-top: 80px;
+    box-shadow: 0 1px 2px rgba(15,23,42,.03);
+  }
+  .q-head {
+    display: flex; align-items: baseline; gap: 10px;
+    margin-bottom: 20px; flex-wrap: wrap;
+  }
+  .q-num {
+    display: inline-block; padding: 5px 11px; border-radius: 6px;
+    background: var(--accent-soft); color: var(--accent-d);
+    font-size: 12.5px; font-weight: 800; letter-spacing: .04em;
+    flex-shrink: 0;
+  }
+  .q-head .q-title {
+    margin: 0; flex: 1 1 240px; min-width: 0;
+  }
+  .q-title {
+    font-size: 21px; font-weight: 800; color: var(--ink);
+    line-height: 1.4; letter-spacing: -.01em;
+  }
+  /* q-head 안 옛 meta는 JS 변환 전 깜빡임 방지로 숨김 */
+  .q-head > .q-meta { display: none; }
+  .q-meta code {
+    background: var(--accent-soft); color: var(--accent-d);
+    padding: 1px 6px; border-radius: 4px; font-size: 12.5px;
+    font-family: var(--font); font-weight: 700;
+  }
+
+  /* 질문 헤더 우측 칩: 유형, 응답수 */
+  .q-tag {
+    display: inline-flex; align-items: center;
+    padding: 4px 12px; border-radius: 100px;
+    font-size: 13px; font-weight: 700;
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .q-tag-type {
+    background: var(--accent-soft); color: var(--accent-d);
+  }
+  .q-tag-count {
+    background: #F3F4F6; color: var(--ink2);
+  }
+
+  /* ── Insight (분석 줄글) — appears ABOVE the data ── */
+  .insight {
+    background: var(--accent-tint);
+    border-left: 4px solid var(--accent);
+    border-radius: 0 12px 12px 0;
+    padding: 16px 22px; margin: 0 0 20px;
+    font-size: 15.5px; line-height: 1.85;
+    font-weight: 500;
+    color: var(--ink2);
+  }
+  .insight .insight-label {
+    font-size: 12px; font-weight: 800; color: var(--accent);
+    letter-spacing: .14em; text-transform: uppercase; margin-bottom: 8px;
+  }
+  .insight p { margin: 0; }
+  .insight ul { margin: 0; padding-left: 0; list-style: none; }
+  .insight ul li {
+    padding-left: 16px; position: relative; margin: 6px 0;
+  }
+  .insight ul li::before {
+    content: ""; position: absolute; left: 0; top: 12px;
+    width: 5px; height: 5px; border-radius: 50%; background: var(--accent);
+  }
+  .insight strong {
+    color: var(--ink); font-weight: 800;
+    background: linear-gradient(transparent 60%, var(--marker) 60%);
+    padding: 0 2px;
+  }
+
+  /* ── Headline numbers ── */
+  .headline-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px; margin-bottom: 18px;
+  }
+  .headline {
+    padding: 16px 18px; background: var(--accent-tint);
+    border: 1px solid var(--hair); border-radius: 12px;
+    position: relative; overflow: hidden;
+  }
+  .headline::before {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0;
+    width: 3px; background: var(--accent);
+  }
+  .headline .lbl {
+    font-size: 12px; font-weight: 800; color: var(--soft);
+    letter-spacing: .06em; text-transform: uppercase; margin-bottom: 8px;
+  }
+  .headline .num {
+    font-size: 30px; font-weight: 800; color: var(--ink);
+    line-height: 1; letter-spacing: -.02em;
+  }
+  .headline .num i {
+    font-size: 14px; color: var(--soft); font-weight: 700;
+    font-style: normal; margin-left: 2px;
+  }
+  .headline .desc {
+    font-size: 13.5px; color: var(--muted); margin-top: 8px; line-height: 1.45;
+  }
+
+  /* ── Donut chart (파이차트) ── */
+  .donut-block {
+    display: flex; flex-direction: column;
+    align-items: center; gap: 28px;
+    margin: 8px 0;
+  }
+  .donut-wrap {
+    position: relative; width: 240px; height: 240px;
+    flex-shrink: 0;
+  }
+  .donut-svg {
+    width: 100%; height: 100%; display: block;
+    filter: drop-shadow(0 4px 12px rgba(15,15,16,.05));
+  }
+  .donut-bg {
+    fill: none; stroke: #F3F4F6; stroke-width: 30;
+  }
+  .donut-seg {
+    fill: none; stroke-width: 30;
+    transition: stroke-width .15s ease;
+  }
+  .donut-seg:hover { stroke-width: 36; }
+  .donut-center {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center; pointer-events: none;
+  }
+  .donut-eyebrow {
+    font-size: 12px; font-weight: 800; color: var(--soft);
+    letter-spacing: .14em; text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .donut-value {
+    font-size: 30px; font-weight: 800; color: var(--ink);
+    letter-spacing: -.02em; line-height: 1;
+  }
+  .donut-value i {
+    font-size: 14px; color: var(--soft); font-weight: 700;
+    font-style: normal; margin-left: 3px;
+  }
+  .donut-legend {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    align-items: start;
+    width: 100%;
+    min-width: 0;
+  }
+  @media (max-width: 640px) {
+    .donut-legend { grid-template-columns: 1fr; }
+  }
+  .donut-card {
+    background: var(--paper);
+    border: 1px solid var(--hair);
+    border-radius: 12px;
+    padding: 16px 18px 14px;
+    position: relative;
+    display: flex; flex-direction: column;
+    gap: 10px; min-width: 0;
+    transition: transform .15s, box-shadow .15s;
+    overflow: hidden;
+  }
+  .donut-card::before {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0;
+    width: 3px; background: var(--card-color, var(--accent));
+  }
+  .donut-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(15,15,16,.07);
+  }
+  .donut-stat {
+    font-size: 28px; font-weight: 800; color: var(--ink);
+    letter-spacing: -.02em; line-height: 1;
+  }
+  .donut-info {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13.5px; min-width: 0;
+  }
+  .donut-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--card-color, var(--accent));
+    display: inline-block; flex-shrink: 0;
+  }
+  .donut-name {
+    font-weight: 700; color: var(--ink2);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .donut-cnt {
+    margin-left: auto; color: var(--muted); font-weight: 600;
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+
+  /* ── Bar chart ── */
+  .bars { margin: 6px 0 4px; }
+  .bars-controls {
+    display: flex; justify-content: flex-end;
+    margin: 0 0 4px;
+  }
+  .kw-toggle {
+    appearance: none; border: 1px solid var(--hair); cursor: pointer;
+    padding: 5px 12px; font-size: 12.5px; font-weight: 700;
+    color: var(--muted); background: transparent;
+    border-radius: 100px; user-select: none;
+    font-family: var(--font);
+    display: inline-flex; align-items: center; gap: 4px;
+    transition: background .12s, color .12s, border-color .12s;
+  }
+  .kw-toggle:hover,
+  .kw-toggle[aria-expanded="true"] {
+    color: var(--accent-d); background: var(--accent-soft); border-color: var(--accent-soft);
+  }
+  .bar-row {
+    display: grid;
+    grid-template-columns: minmax(130px, 24%) 1fr 180px;
+    grid-template-areas:
+      "label track pct"
+      ".     kw    kw";
+    align-items: center; column-gap: 14px; row-gap: 4px;
+    padding: 10px 0;
+    border-top: 1px solid var(--hair2);
+  }
+  .bar-label { grid-area: label; }
+  .bar-track { grid-area: track; }
+  .bar-pct { grid-area: pct; }
+  .bar-keywords {
+    grid-area: kw;
+    font-size: 13.5px; color: var(--muted);
+    padding: 4px 0 0; line-height: 1.65;
+    font-weight: 500;
+    word-break: keep-all; overflow-wrap: anywhere;
+  }
+  .bar-keywords[hidden] { display: none; }
+  .bar-row:first-child { border-top: 0; }
+  .bar-label {
+    font-size: 15px; font-weight: 700; color: var(--ink);
+    letter-spacing: -.005em;
+  }
+  .bar-track { height: 12px; background: #F3F4F6; border-radius: 6px; overflow: hidden; }
+  .bar-track > i {
+    display: block; height: 100%; background: var(--accent);
+    border-radius: 6px;
+    transition: width .9s cubic-bezier(.2,.7,.2,1);
+  }
+  .bar-row.dim .bar-track > i { background: #C7CFE8; }
+  .bar-pct {
+    text-align: right; font-size: 15px; font-weight: 800;
+    color: var(--ink); letter-spacing: -.01em; line-height: 1.4;
+    white-space: nowrap;
+  }
+  .bar-pct i {
+    font-size: 13px; color: var(--soft); font-weight: 600;
+    font-style: normal; margin-left: 2px;
+  }
+  .bar-cnt {
+    display: inline; font-size: 13px; color: var(--soft); font-weight: 600;
+    margin-left: 6px;
+  }
+  .bar-cnt::before { content: "("; }
+  .bar-cnt::after { content: ")"; }
+
+  /* ── Category table (free/multi 카테고리 분류) ── */
+  .cat-table {
+    width: 100%; border-collapse: collapse; margin: 4px 0 0;
+    font-size: 13.5px;
+  }
+  .cat-table th {
+    background: #F9FAFC; color: var(--ink2); padding: 10px 14px;
+    text-align: left; font-weight: 700; font-size: 11.5px;
+    letter-spacing: .04em; text-transform: uppercase;
+    border-bottom: 1px solid var(--hair);
+  }
+  .cat-table th.num, .cat-table td.num {
+    text-align: right; font-variant-numeric: tabular-nums;
+  }
+  .cat-table td {
+    padding: 11px 14px; border-bottom: 1px solid var(--hair2);
+    color: var(--ink); vertical-align: top;
+  }
+  .cat-table tr:last-child td { border-bottom: none; }
+  .cat-table td.cat-name { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .cat-table td.cat-kw { color: var(--muted); font-size: 12.5px; line-height: 1.65; }
+  .cat-table tr:hover td { background: #FAFBFD; }
+
+  /* 키워드 매핑 표 (bars 아래) — 2열: 카테고리 | 주요 키워드 */
+  .kw-table {
+    width: 100%; border-collapse: collapse;
+    margin: 14px 0 0; font-size: 13.5px;
+    background: var(--paper); border: 1px solid var(--hair);
+    border-radius: 10px; overflow: hidden;
+  }
+  .kw-table caption {
+    caption-side: top; text-align: left;
+    font-size: 12px; font-weight: 800; color: var(--soft);
+    letter-spacing: .14em; text-transform: uppercase;
+    padding: 0 4px 10px;
+  }
+  .kw-table th {
+    background: #F9FAFC; color: var(--ink2);
+    padding: 11px 16px; text-align: left;
+    font-weight: 700; font-size: 12.5px;
+    letter-spacing: .04em; text-transform: uppercase;
+    border-bottom: 1px solid var(--hair);
+  }
+  .kw-table td {
+    padding: 12px 16px; border-bottom: 1px solid var(--hair2);
+    vertical-align: top;
+  }
+  .kw-table tr:last-child td { border-bottom: none; }
+  .kw-table td.kw-cat {
+    width: 22%; font-weight: 600; color: var(--ink2);
+    font-size: 14px; white-space: nowrap;
+  }
+  .kw-table td.kw-list {
+    color: var(--muted); font-size: 14px; line-height: 1.7;
+  }
+  .kw-table tr:hover td { background: #FAFBFD; }
+
+  /* 인라인 더보기: 추가 막대 + 추가 키워드 행이 hidden 상태로 미리 존재 */
+  .bar-row[hidden], tr.kw-more[hidden] { display: none; }
+  .expand-wrap {
+    display: flex; justify-content: center;
+    margin: 12px 0 0;
+  }
+  .expand-btn {
+    appearance: none; border: none; cursor: pointer;
+    padding: 8px 18px; font-size: 13.5px; font-weight: 700;
+    color: var(--accent-d); background: var(--accent-soft);
+    border-radius: 100px; user-select: none;
+    font-family: var(--font);
+    transition: background .12s, color .12s;
+  }
+  .expand-btn:hover { background: #e1e7f8; }
+  .expand-btn::after { content: " ▾"; }
+  .expand-btn[aria-expanded="true"]::after { content: " ▴"; }
+
+  /* ── Quotes as TABLE (카테고리 + 인용, 원문+번역 이중 구조) ── */
+  .quotes-table {
+    width: 100%; border-collapse: collapse; margin: 18px 0 0;
+    background: var(--paper); border: 1px solid var(--hair);
+    border-radius: 12px; overflow: hidden;
+  }
+  .quotes-table th {
+    background: #F9FAFC; color: var(--muted);
+    padding: 12px 20px; text-align: left;
+    font-weight: 700; font-size: 13.5px;
+    letter-spacing: normal; text-transform: none;
+    border-bottom: 1px solid var(--hair);
+  }
+  .quotes-table td {
+    padding: 20px 22px; border-bottom: 1px solid var(--hair2);
+    vertical-align: top;
+  }
+  .quotes-table tr:last-child td { border-bottom: none; }
+  .quotes-table tr:hover td { background: #FAFBFD; }
+  .quotes-table td.qt-cat {
+    width: 18%; padding-right: 14px;
+  }
+  .qt-cat-chip {
+    display: inline-block;
+    padding: 4px 11px; border-radius: 100px;
+    background: var(--accent-soft);
+    color: var(--accent-d);
+    font-size: 12.5px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .quotes-table td.qt-quote {
+    border-left: 1px solid var(--hair2); padding-left: 20px;
+  }
+  .qt-translation {
+    font-size: 15px; font-weight: 500;
+    color: var(--ink2); line-height: 1.75;
+    margin: 0; word-break: keep-all;
+  }
+  .qt-translation::before { content: '\201C'; color: var(--accent); font-weight: 700; }
+  .qt-translation::after  { content: '\201D'; color: var(--accent); font-weight: 700; }
+  .qt-original {
+    font-size: 13px; color: var(--soft);
+    font-weight: 500; line-height: 1.7;
+    margin: 10px 0 0;
+    font-style: italic;
+    word-break: keep-all;
+  }
+  .qt-original::before {
+    content: '원문';
+    font-style: normal;
+    color: var(--muted);
+    font-weight: 800;
+    font-size: 11px;
+    letter-spacing: normal;
+    margin-right: 10px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: #F3F4F6;
+    vertical-align: 2px;
+  }
+
+  /* ── Cross analysis ── */
+  .cross-block {
+    background: linear-gradient(180deg, #fbfcff 0%, var(--paper) 100%);
+    border: 1px solid var(--hair);
+    border-radius: var(--radius); padding: 22px 24px; margin: 14px 0;
+  }
+  .cross-eyebrow {
+    font-size: 12px; font-weight: 800; color: var(--accent);
+    letter-spacing: .14em; text-transform: uppercase; margin: 0 0 4px;
+  }
+  .cross-title {
+    font-size: 19px; font-weight: 800; color: var(--ink);
+    margin: 0 0 8px; letter-spacing: -.01em;
+  }
+  .cross-reason {
+    font-size: 14px; color: var(--muted); line-height: 1.65; margin: 0 0 16px;
+  }
+
+  /* ── Segment matrix ── */
+  .seg-matrix {
+    width: 100%; border-collapse: separate; border-spacing: 4px;
+    font-size: 13.5px; margin: 8px auto;
+    table-layout: fixed;
+  }
+  .seg-matrix th {
+    padding: 18px 14px; text-align: center; font-weight: 700;
+    font-size: 14px; letter-spacing: .02em;
+    border-radius: 6px; line-height: 1.4;
+  }
+  .seg-matrix th.row-h {
+    text-align: center; width: 130px;
+    background: transparent !important; color: var(--ink) !important;
+    font-weight: 800; white-space: nowrap;
+    padding: 12px 8px;
+  }
+  .seg-matrix td {
+    padding: 14px 10px; text-align: center; border-radius: 6px;
+    font-variant-numeric: tabular-nums; transition: transform .12s ease;
+  }
+  .seg-matrix td:hover {
+    transform: scale(1.04); box-shadow: 0 2px 8px rgba(15,15,16,.10);
+    position: relative; z-index: 1;
+  }
+  .seg-matrix .num { font-weight: 800; font-size: 17px; line-height: 1.2; }
+  .seg-matrix .pct { font-size: 12px; opacity: .75; line-height: 1.25; margin-top: 2px; }
+
+  /* Per-column 컬러 (세션 길이별 슬라이스) */
+  .seg-matrix thead th:nth-child(2),
+  .seg-matrix tbody td:nth-child(2) { background: rgba(255,237,213,.4); }
+  .seg-matrix thead th:nth-child(2),
+  .seg-matrix tbody td:nth-child(2) .num { color: #c2410c; }
+
+  .seg-matrix thead th:nth-child(3),
+  .seg-matrix tbody td:nth-child(3) { background: rgba(209,250,229,.4); }
+  .seg-matrix thead th:nth-child(3),
+  .seg-matrix tbody td:nth-child(3) .num { color: #065f46; }
+
+  .seg-matrix thead th:nth-child(4),
+  .seg-matrix tbody td:nth-child(4) { background: rgba(219,234,254,.4); }
+  .seg-matrix thead th:nth-child(4),
+  .seg-matrix tbody td:nth-child(4) .num { color: #1e40af; }
+
+  .seg-matrix thead th:nth-child(5),
+  .seg-matrix tbody td:nth-child(5) { background: rgba(237,233,254,.4); }
+  .seg-matrix thead th:nth-child(5),
+  .seg-matrix tbody td:nth-child(5) .num { color: #5b21b6; }
+
+  .seg-matrix thead th:nth-child(6),
+  .seg-matrix tbody td:nth-child(6) { background: rgba(254,243,199,.4); }
+  .seg-matrix thead th:nth-child(6),
+  .seg-matrix tbody td:nth-child(6) .num { color: #92400e; }
+
+  .q-legend {
+    font-size: 12.5px; color: var(--muted);
+    border-top: 1px dashed var(--hair); padding-top: 10px;
+    margin: 14px 0 0; line-height: 1.6;
+  }
+
+  /* ── Expand toggle ── */
+  details.more { margin: 10px 0 0; }
+  details.more > summary {
+    list-style: none; cursor: pointer; display: inline-block;
+    padding: 5px 12px; font-size: 12px; font-weight: 700;
+    color: var(--accent-d); background: var(--accent-soft);
+    border-radius: 100px; user-select: none;
+  }
+  details.more > summary::-webkit-details-marker { display: none; }
+  details.more > summary:hover { background: #e1e7f8; }
+  details.more[open] > summary::after { content: " ▴"; }
+  details.more:not([open]) > summary::after { content: " ▾"; }
+  details.more .kv-list {
+    margin-top: 10px; padding: 10px 14px;
+    background: #FAFBFD; border-radius: 8px; border: 1px solid var(--hair2);
+  }
+  details.more .kv-row {
+    display: flex; justify-content: space-between; gap: 12px;
+    padding: 4px 0; font-size: 12.5px; border-bottom: 1px dashed var(--hair2);
+  }
+  details.more .kv-row:last-child { border-bottom: none; }
+  details.more .kv-row .k { color: var(--ink2); }
+  details.more .kv-row .v { color: var(--soft); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  /* ── Conclusion ── */
+  .conclusion {
+    background: var(--accent-tint); border-radius: var(--radius);
+    padding: 26px 30px; margin: 8px 0; line-height: 1.9;
+    font-size: 16px; color: var(--ink2);
+  }
+  .conclusion p { margin: 0 0 14px; }
+  .conclusion p:last-child { margin-bottom: 0; }
+  .conclusion strong {
+    color: var(--ink); font-weight: 800;
+    background: linear-gradient(transparent 60%, var(--marker) 60%);
+    padding: 0 2px;
+  }
+</style>
+</head>
+<body>
+
+<!-- ── Country switcher (sticky top) ── -->
+<nav class="switcher" aria-label="국가 전환">
+  <div class="switcher-inner">
+    <a class="home" href="./index.html">← 인덱스</a>
+    <div class="switcher-chips">
+      <a class="chip integration" href="./integration-preview-v5.html">∑ 통합</a>
+      <a class="chip" href="./countries/KO.html">KO</a>
+      <a class="chip" href="./countries/EN.html">EN</a>
+      <a class="chip" href="./countries/JA.html">JA</a>
+      <a class="chip" href="./countries/CNS.html">CNS</a>
+      <a class="chip current" href="#">CNT</a>
+      <a class="chip" href="./countries/DE.html">DE</a>
+      <a class="chip" href="./countries/FR.html">FR</a>
+      <a class="chip" href="./countries/ES.html">ES</a>
+      <a class="chip" href="./countries/PT.html">PT</a>
+      <a class="chip" href="./countries/ID.html">ID</a>
+      <a class="chip" href="./countries/TH.html">TH</a>
+      <a class="chip" href="./countries/VN.html">VN</a>
+      <a class="chip" href="./countries/IT.html">IT</a>
+      <a class="chip" href="./countries/TR.html">TR</a>
+      <a class="chip" href="./countries/AR.html">AR</a>
+    </div>
+  </div>
+</nav>
+
+<div class="page page-wide">
+
+  <!-- ── TOC (outside frame, wide screens only) ── -->
+  <nav class="toc-outside" aria-label="목차">
+    <ul class="toc-list">
+      <li class="l1"><a href="#points">주목할 점</a></li>
+      <li class="l1"><a href="#cross">1. 교차분석</a></li>
+      <li class="l2"><a href="#cross-1">접속 × 플레이 시간</a></li>
+      <li class="l1"><a href="#stats">2. 전체 응답 통계</a></li>
+      <li class="l2"><a href="#q1">Q1. 성별</a></li>
+      <li class="l2"><a href="#q2">Q2. 거주 지역</a></li>
+      <li class="l2"><a href="#q3">Q3. 연령대</a></li>
+      <li class="l2"><a href="#q4">Q4. 시작 시기</a></li>
+      <li class="l2"><a href="#q5">Q5. 사용 기기</a></li>
+      <li class="l2"><a href="#q6">Q6. 즐겨 쓰는 SNS</a></li>
+      <li class="l2"><a href="#q6-1">Q6-1. SW 정보 SNS</a></li>
+      <li class="l2"><a href="#q6-2">Q6-2. SNS 이용 이유</a></li>
+      <li class="l2"><a href="#q7">Q7. 신규 게임 접근</a></li>
+      <li class="l2"><a href="#q8">Q8. 관심 장르</a></li>
+      <li class="l2"><a href="#q9">Q9. 인플루언서</a></li>
+      <li class="l2"><a href="#q10">Q10. 소환사 레벨</a></li>
+      <li class="l2"><a href="#q11">Q11. 주간 접속일</a></li>
+      <li class="l2"><a href="#q12">Q12. 세션 길이</a></li>
+      <li class="l2"><a href="#q13">Q13. 플레이 시간대</a></li>
+      <li class="l2"><a href="#q14">Q14. 핵심 동기</a></li>
+      <li class="l2"><a href="#q14-1">Q14-1. 선택 이유</a></li>
+      <li class="l2"><a href="#q15">Q15. 업데이트 만족</a></li>
+      <li class="l2"><a href="#q15-1">Q15-1. 만족 이유</a></li>
+      <li class="l2"><a href="#q16">Q16. 전체 의견</a></li>
+      <li class="l2"><a href="#q17">Q17. 개선 요구</a></li>
+      <li class="l2"><a href="#q18">Q18. 콜라보 IP</a></li>
+    </ul>
+  </nav>
+
+  <div class="frame">
+
+    <!-- HERO -->
+    <header class="hero">
+      <div class="hero-eyebrow">Country Report · CNT</div>
+      <h1 class="hero-title">테스트 설문 분석 — <span class="country">중화권</span></h1>
+      <p class="hero-sub">대만·홍콩 등 번체 중화권 응답자 2,595명을 대상으로 한 단일 국가 분석 리포트. 인구통계, 플레이 행태, 업데이트 만족도, 자유응답을 18개 문항에 걸쳐 정리했습니다.</p>
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <div class="lbl">응답 수</div>
+          <div class="val"><span class="accent">2,595</span><i>명</i></div>
+        </div>
+        <div class="hero-stat">
+          <div class="lbl">문항</div>
+          <div class="val">18<i>개</i></div>
+        </div>
+        <div class="hero-stat">
+          <div class="lbl">교차분석</div>
+          <div class="val">1<i>건</i></div>
+        </div>
+        <div class="hero-stat">
+          <div class="lbl">생성일</div>
+          <div class="val">2026-05-20</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- BODY -->
+    <div class="body-wrap">
+
+      <!-- TOC (inside frame, narrow screens) -->
+      <nav class="toc-inside" aria-label="목차">
+        <ul class="toc-list">
+          <li class="l1"><a href="#points">주목할 점</a></li>
+          <li class="l1"><a href="#cross">1. 교차분석</a></li>
+          <li class="l2"><a href="#cross-1">접속 × 플레이 시간</a></li>
+          <li><div class="toc-divider"></div></li>
+          <li class="l1"><a href="#stats">2. 전체 응답 통계</a></li>
+          <li class="l2"><a href="#q1">Q1. 성별</a></li>
+          <li class="l2"><a href="#q2">Q2. 거주 지역</a></li>
+          <li class="l2"><a href="#q3">Q3. 연령대</a></li>
+          <li class="l2"><a href="#q4">Q4. 시작 시기</a></li>
+          <li class="l2"><a href="#q5">Q5. 사용 기기</a></li>
+          <li class="l2"><a href="#q6">Q6. 즐겨 쓰는 SNS</a></li>
+          <li class="l2"><a href="#q6-1">Q6-1. SW 정보 SNS</a></li>
+          <li class="l2"><a href="#q6-2">Q6-2. SNS 이용 이유</a></li>
+          <li class="l2"><a href="#q7">Q7. 신규 게임 접근</a></li>
+          <li class="l2"><a href="#q8">Q8. 관심 장르</a></li>
+          <li class="l2"><a href="#q9">Q9. 인플루언서</a></li>
+          <li class="l2"><a href="#q10">Q10. 소환사 레벨</a></li>
+          <li class="l2"><a href="#q11">Q11. 주간 접속일</a></li>
+          <li class="l2"><a href="#q12">Q12. 세션 길이</a></li>
+          <li class="l2"><a href="#q13">Q13. 플레이 시간대</a></li>
+          <li class="l2"><a href="#q14">Q14. 핵심 동기</a></li>
+          <li class="l2"><a href="#q14-1">Q14-1. 선택 이유</a></li>
+          <li class="l2"><a href="#q15">Q15. 업데이트 만족</a></li>
+          <li class="l2"><a href="#q15-1">Q15-1. 만족 이유</a></li>
+          <li class="l2"><a href="#q16">Q16. 전체 의견</a></li>
+          <li class="l2"><a href="#q17">Q17. 개선 요구</a></li>
+          <li class="l2"><a href="#q18">Q18. 콜라보 IP</a></li>
+        </ul>
+      </nav>
+
+      <main class="content">
+
+        <!-- 주목할 점 -->
+        <section class="sec" id="points">
+          <h2 class="sec-title">주목할 점</h2>
+          <p class="sec-sub">이 리포트에서 사업/운영 관점으로 가장 먼저 확인해야 할 세 가지 인사이트입니다.</p>
+
+          <div class="points-grid">
+            <div class="point-card">
+              <div class="point-rank">1</div>
+              <div class="point-label">Point 1</div>
+              <p class="point-body">전체 응답자의 <strong>75.3%가 3040세대</strong>이며 <strong>54.4%가 2014~2015년 초기 유입 유저</strong>인 고착화된 시장 — 엔드 콘텐츠 강화와 20대(15.3%) 신규 유입 확보가 핵심.</p>
+            </div>
+            <div class="point-card">
+              <div class="point-rank">2</div>
+              <div class="point-label">Point 2</div>
+              <p class="point-body">핵심 동기는 <strong>PVE(36.9%)·소환(34.4%)</strong>이지만 개선 요구의 <strong>26.7%가 광암 소환 개선</strong>에 집중 — 천장 도입 등 BM 고도화가 매출 안정화에 필수적.</p>
+            </div>
+            <div class="point-card">
+              <div class="point-rank">3</div>
+              <div class="point-label">Point 3</div>
+              <p class="point-body">대만 51.6% + 홍콩 12.3%가 <strong>전체의 63.9%</strong>를 차지하고 <strong>모바일 기기 79.1%</strong>가 주력 — 번체권 밀착 운영과 직장인 대상 시간 절약형 기능 확장이 유효함.</p>
+            </div>
+          </div>
+        </section>
+
+        <div class="sec-divider"><span class="dot"></span></div>
+
+        <!-- 교차분석 -->
+        <section class="sec" id="cross">
+          <h2 class="sec-title">1. 교차분석</h2>
+          <p class="sec-sub">두 개 이상의 문항을 결합해 유저 세그먼트와 행동 패턴을 입체적으로 확인합니다.</p>
+
+          <div class="cross-block" id="cross-1">
+            <h3 class="cross-title">접속 빈도 × 플레이 시간별 소환사 레벨 분포</h3>
+            <p class="cross-reason">접속 빈도(Q11)와 세션 길이(Q12)의 조합으로 하드 유저를 정의하고, 레벨(Q10)로 실제 성장 깊이를 교차 검증합니다.</p>
+
+            <div class="insight" style="margin-bottom:14px">
+              <div class="insight-label">Insight</div>
+              <ul>
+                <li>매일 접속 × Lv.91~100 세그먼트가 <strong>전체의 76.0%</strong>를 차지</li>
+                <li><strong>매일 × 1~2시간(21.9%)</strong>과 <strong>매일 × 2~5시간(20.7%)</strong>이 가장 큰 두 묶음</li>
+                <li>라이프스타일에 게임이 깊이 박힌 <strong>안정적 코어층</strong>임이 확인됨</li>
+              </ul>
+            </div>
+
+            <table class="seg-matrix">
+              <thead>
+                <tr>
+                  <th class="row-h"></th>
+                  <th>매일 접속 / 1~2시간</th>
+                  <th>매일 접속 / 2~5시간</th>
+                  <th>매일 접속 / 5시간 이상</th>
+                  <th>매일 접속 / 30분~1시간</th>
+                  <th>매일 접속 / 30분 이내</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th class="row-h">Lv.91~100</th>
+                  <td><span class="num">569명</span><div class="pct">21.9%</div></td>
+                  <td><span class="num">538명</span><div class="pct">20.7%</div></td>
+                  <td><span class="num">385명</span><div class="pct">14.8%</div></td>
+                  <td><span class="num">384명</span><div class="pct">14.8%</div></td>
+                  <td><span class="num">96명</span><div class="pct">3.7%</div></td>
+                </tr>
+                <tr>
+                  <th class="row-h">Lv.26~50</th>
+                  <td><span class="num">11명</span><div class="pct">0.4%</div></td>
+                  <td><span class="num">11명</span><div class="pct">0.4%</div></td>
+                  <td><span class="num">10명</span><div class="pct">0.4%</div></td>
+                  <td><span class="num">12명</span><div class="pct">0.5%</div></td>
+                  <td><span class="num">1명</span><div class="pct">0.0%</div></td>
+                </tr>
+                <tr>
+                  <th class="row-h">Lv.51~70</th>
+                  <td><span class="num">11명</span><div class="pct">0.4%</div></td>
+                  <td><span class="num">5명</span><div class="pct">0.2%</div></td>
+                  <td><span class="num">9명</span><div class="pct">0.3%</div></td>
+                  <td><span class="num">5명</span><div class="pct">0.2%</div></td>
+                  <td><span class="num">3명</span><div class="pct">0.1%</div></td>
+                </tr>
+                <tr>
+                  <th class="row-h">Lv.71~90</th>
+                  <td><span class="num">10명</span><div class="pct">0.4%</div></td>
+                  <td><span class="num">9명</span><div class="pct">0.3%</div></td>
+                  <td><span class="num">9명</span><div class="pct">0.3%</div></td>
+                  <td><span class="num">5명</span><div class="pct">0.2%</div></td>
+                  <td><span class="num">4명</span><div class="pct">0.2%</div></td>
+                </tr>
+                <tr>
+                  <th class="row-h">선택 안 함</th>
+                  <td><span class="num">7명</span><div class="pct">0.3%</div></td>
+                  <td><span class="num">5명</span><div class="pct">0.2%</div></td>
+                  <td><span class="num">2명</span><div class="pct">0.1%</div></td>
+                  <td><span class="num">3명</span><div class="pct">0.1%</div></td>
+                  <td><span class="num">2명</span><div class="pct">0.1%</div></td>
+                </tr>
+              </tbody>
+            </table>
+
+          </div>
+        </section>
+
+        <div class="sec-divider"><span class="dot"></span></div>
+
+        <!-- 전체 응답 통계 -->
+        <section class="sec" id="stats">
+          <h2 class="sec-title">2. 전체 응답 통계</h2>
+          <p class="sec-sub">18개 문항별 응답 분포와 핵심 수치입니다.</p>
+
+          <!-- Q1 -->
+          <article class="q-block" id="q1">
+            <div class="q-head">
+              <span class="q-num">Q1</span>
+              <span class="q-meta">유형: <code>single</code> · 응답 수: 2,595</span>
+            </div>
+            <h3 class="q-title">소환사님의 성별을 알려주세요.</h3>
+
+            <div class="insight">
+              <div class="insight-label">Insight</div>
+              <ul>
+                <li>남성이 <strong>88.6% (2,299명)</strong>으로 압도적 다수를 차지하는 명백한 남성 중심 시장</li>
+                <li>여성 유저는 5.2%에 그쳐, 여성 친화 콘텐츠보다 <strong>남성 핵심층 라이프스타일에 맞춘 운영</strong>이 효율적</li>
+              </ul>
+            </div>
+
+            <div class="donut-block">
+              <div class="donut-wrap">
+                <svg viewBox="0 0 200 200" class="donut-svg" aria-hidden="true">
+                  <circle class="donut-bg" cx="100" cy="100" r="80"/>
+                  <g transform="rotate(-90 100 100)">
+                    <!-- 남성: 88.6%, 길이 445.35, offset 0 -->
+                    <circle class="donut-seg" cx="100" cy="100" r="80"
+                      stroke="#4f63d2" stroke-dasharray="445.35 502.65" stroke-dashoffset="0"/>
+                    <!-- 선택 안 함: 6.2%, 길이 31.16, offset -445.35 -->
+                    <circle class="donut-seg" cx="100" cy="100" r="80"
+                      stroke="#9CA3AF" stroke-dasharray="31.16 502.65" stroke-dashoffset="-445.35"/>
+                    <!-- 여성: 5.2%, 길이 26.14, offset -476.51 -->
+                    <circle class="donut-seg" cx="100" cy="100" r="80"
+                      stroke="#818cf8" stroke-dasharray="26.14 502.65" stroke-dashoffset="-476.51"/>
+                  </g>
+                </svg>
+                <div class="donut-center">
+                  <div class="donut-eyebrow">전체 응답</div>
+                  <div class="donut-value">2,595<i>명</i></div>
+                </div>
+              </div>
+
+              <div class="donut-legend">
+                <div class="donut-card" style="--card-color:#4f63d2">
+                  <div class="donut-stat">88.6%</div>
+                  <div class="donut-info">
+                    <span class="donut-dot"></span>
+                    <span class="donut-name">남성</span>
+                    <span class="donut-cnt">2,299명</span>
+                  </div>
+                </div>
+                <div class="donut-card" style="--card-color:#9CA3AF">
+                  <div class="donut-stat">6.2%</div>
+                  <div class="donut-info">
+                    <span class="donut-dot"></span>
+                    <span class="donut-name">선택 안 함</span>
+                    <span class="donut-cnt">160명</span>
+                  </div>
+                </div>
+                <div class="donut-card" style="--card-color:#818cf8">
+                  <div class="donut-stat">5.2%</div>
+                  <div class="donut-info">
+                    <span class="donut-dot"></span>
+                    <span class="donut-name">여성</span>
+                    <span class="donut-cnt">136명</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Q2 -->
+          <article class="q-block" id="q2">
+            <div class="q-head">
+              <span class="q-num">Q2</span>
+              <span class="q-meta">유형: <code>single</code> · 응답 수: 2,595</span>
+            </div>
+            <h3 class="q-title">소환사님이 거주하고 있는 지역을 알려주세요.</h3>
+
+            <div class="insight">
+              <div class="insight-label">Insight</div>
+              <ul>
+                <li>대만(51.6%)과 홍콩(12.3%)이 <strong>전체의 63.9%</strong>를 차지하는 번체 중화권 중심 시장</li>
+                <li>동남아·북미·유럽권 유저도 소수 분포하지만 1% 미만 — <strong>운영·로컬라이즈 우선순위는 번체권에 집중</strong>이 합리적</li>
+              </ul>
+            </div>
+
+            <div class="bars">
+              <div class="bar-row"><div class="bar-label">대만</div><div class="bar-track"><i style="width:51.6%"></i></div><div class="bar-pct">51.6<i>%</i><span class="bar-cnt">1,339명</span></div></div>
+              <div class="bar-row"><div class="bar-label">홍콩</div><div class="bar-track"><i style="width:12.3%"></i></div><div class="bar-pct">12.3<i>%</i><span class="bar-cnt">319명</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">기타</div><div class="bar-track"><i style="width:13.0%"></i></div><div class="bar-pct">13.0<i>%</i><span class="bar-cnt">337명</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">선택 안 함</div><div class="bar-track"><i style="width:9.4%"></i></div><div class="bar-pct">9.4<i>%</i><span class="bar-cnt">243명</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">중국</div><div class="bar-track"><i style="width:2.7%"></i></div><div class="bar-pct">2.7<i>%</i><span class="bar-cnt">69명</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">말레이시아</div><div class="bar-track"><i style="width:1.5%"></i></div><div class="bar-pct">1.5<i>%</i><span class="bar-cnt">38명</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">호주</div><div class="bar-track"><i style="width:1.3%"></i></div><div class="bar-pct">1.3<i>%</i><span class="bar-cnt">34명</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">마카오</div><div class="bar-track"><i style="width:1.1%"></i></div><div class="bar-pct">1.1<i>%</i><span class="bar-cnt">29명</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">캐나다</div><div class="bar-track"><i style="width:1.0%"></i></div><div class="bar-pct">1.0<i>%</i><span class="bar-cnt">26명</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">알제리</div><div class="bar-track"><i style="width:0.9%"></i></div><div class="bar-pct">0.9<i>%</i><span class="bar-cnt">24명</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">미국</div><div class="bar-track"><i style="width:0.8%"></i></div><div class="bar-pct">0.8<i>%</i><span class="bar-cnt">21명</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">일본</div><div class="bar-track"><i style="width:0.7%"></i></div><div class="bar-pct">0.7<i>%</i><span class="bar-cnt">17명</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">싱가포르</div><div class="bar-track"><i style="width:0.6%"></i></div><div class="bar-pct">0.6<i>%</i><span class="bar-cnt">15명</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">태국</div><div class="bar-track"><i style="width:0.5%"></i></div><div class="bar-pct">0.5<i>%</i><span class="bar-cnt">14명</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">영국</div><div class="bar-track"><i style="width:0.4%"></i></div><div class="bar-pct">0.4<i>%</i><span class="bar-cnt">10명</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">오스트리아</div><div class="bar-track"><i style="width:0.3%"></i></div><div class="bar-pct">0.3<i>%</i><span class="bar-cnt">8명</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">칠레</div><div class="bar-track"><i style="width:0.3%"></i></div><div class="bar-pct">0.3<i>%</i><span class="bar-cnt">7명</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">베트남</div><div class="bar-track"><i style="width:0.2%"></i></div><div class="bar-pct">0.2<i>%</i><span class="bar-cnt">6명</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">브라질</div><div class="bar-track"><i style="width:0.2%"></i></div><div class="bar-pct">0.2<i>%</i><span class="bar-cnt">5명</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">인도네시아</div><div class="bar-track"><i style="width:0.2%"></i></div><div class="bar-pct">0.2<i>%</i><span class="bar-cnt">4명</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">멕시코</div><div class="bar-track"><i style="width:0.2%"></i></div><div class="bar-pct">0.2<i>%</i><span class="bar-cnt">4명</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">기타 17개국</div><div class="bar-track"><i style="width:0.8%"></i></div><div class="bar-pct">0.8<i>%</i><span class="bar-cnt">22명</span></div></div>
+            </div>
+
+            <div class="expand-wrap">
+              <button type="button" class="expand-btn"
+                data-expand-label="나머지 14개 국가 더보기"
+                data-collapse-label="접기">나머지 14개 국가 더보기</button>
+            </div>
+          </article>
+
+          <!-- Q3 -->
+          <article class="q-block" id="q3">
+            <div class="q-head">
+              <span class="q-num">Q3</span>
+              <span class="q-meta">유형: <code>single</code> · 응답 수: 2,595</span>
+            </div>
+            <h3 class="q-title">소환사님의 연령대를 알려주세요.</h3>
+
+            <div class="insight">
+              <div class="insight-label">Insight</div>
+              <ul>
+                <li><strong>3040세대가 75.3%</strong>로 압도적 비중 — 출시 초기부터 게임을 이어온 장기 충성 유저층 형성</li>
+                <li>신규 유입 측면에서는 <strong>20대 비중이 15.3%</strong>에 머물러 진입 장벽 완화 검토 필요</li>
+              </ul>
+            </div>
+
+            <div class="bars">
+              <div class="bar-row"><div class="bar-label">30대</div><div class="bar-track"><i style="width:46.9%"></i></div><div class="bar-pct">46.9<i>%</i><span class="bar-cnt">1,217명</span></div></div>
+              <div class="bar-row"><div class="bar-label">40대</div><div class="bar-track"><i style="width:28.4%"></i></div><div class="bar-pct">28.4<i>%</i><span class="bar-cnt">736명</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">20대</div><div class="bar-track"><i style="width:15.3%"></i></div><div class="bar-pct">15.3<i>%</i><span class="bar-cnt">398명</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">50대</div><div class="bar-track"><i style="width:4.1%"></i></div><div class="bar-pct">4.1<i>%</i><span class="bar-cnt">106명</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">선택 안 함</div><div class="bar-track"><i style="width:2.5%"></i></div><div class="bar-pct">2.5<i>%</i><span class="bar-cnt">64명</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">10대</div><div class="bar-track"><i style="width:2.2%"></i></div><div class="bar-pct">2.2<i>%</i><span class="bar-cnt">56명</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">60대 이상</div><div class="bar-track"><i style="width:0.7%"></i></div><div class="bar-pct">0.7<i>%</i><span class="bar-cnt">18명</span></div></div>
+            </div>
+          </article>
+
+          <!-- Q4 -->
+          <article class="q-block" id="q4">
+            <div class="q-head">
+              <span class="q-num">Q4</span>
+              <span class="q-meta">유형: <code>single</code> · 응답 수: 2,595</span>
+            </div>
+            <h3 class="q-title">소환사님께서는 서머너즈 워를 언제 시작하셨나요?</h3>
+
+            <div class="insight">
+              <div class="insight-label">Insight</div>
+              <ul>
+                <li>초기 출시 시기인 <strong>2014~2015년 유입 유저가 54.4%</strong>로 절대 다수 — 10년차 이상 장기 충성층 중심 시장</li>
+                <li>최근 1년 내 신규 유입은 <strong>11.4%</strong>로 상대적으로 작음 — 리텐션과 신규 유입의 동시 강화 필요</li>
+              </ul>
+            </div>
+
+            <div class="bars">
+              <div class="bar-row"><div class="bar-label">2014~2015년</div><div class="bar-track"><i style="width:54.4%"></i></div><div class="bar-pct">54.4<i>%</i><span class="bar-cnt">1,411명</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">2016~2017년</div><div class="bar-track"><i style="width:9.6%"></i></div><div class="bar-pct">9.6<i>%</i><span class="bar-cnt">250명</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">선택 안 함</div><div class="bar-track"><i style="width:7.9%"></i></div><div class="bar-pct">7.9<i>%</i><span class="bar-cnt">204명</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">2018~2019년</div><div class="bar-track"><i style="width:7.2%"></i></div><div class="bar-pct">7.2<i>%</i><span class="bar-cnt">186명</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">2025년 5월 이후</div><div class="bar-track"><i style="width:6.5%"></i></div><div class="bar-pct">6.5<i>%</i><span class="bar-cnt">169명</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">2020~2021년</div><div class="bar-track"><i style="width:5.1%"></i></div><div class="bar-pct">5.1<i>%</i><span class="bar-cnt">133명</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">2024~2025년 5월</div><div class="bar-track"><i style="width:4.9%"></i></div><div class="bar-pct">4.9<i>%</i><span class="bar-cnt">126명</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">2022~2023년</div><div class="bar-track"><i style="width:4.5%"></i></div><div class="bar-pct">4.5<i>%</i><span class="bar-cnt">116명</span></div></div>
+            </div>
+          </article>
+
+          <!-- Q5 -->
+          <article class="q-block" id="q5">
+            <div class="q-head">
+              <span class="q-num">Q5</span>
+              <span class="q-meta">유형: <code>multi</code> · 총 응답: 3,704 (중복 포함)</span>
+            </div>
+            <h3 class="q-title">서머너즈 워를 플레이할 때 사용하는 기기는 주로 어떤 것인가요?</h3>
+
+            <div class="insight">
+              <div class="insight-label">Insight</div>
+              <ul>
+                <li>휴대폰(手機)이 압도적인 주력 플레이 기기로, 대다수 사용자가 <strong>모바일 환경의 높은 이동성·접근성</strong>을 보임</li>
+                <li>PC 사용 비중이 두 번째로 높으며, 휴대폰·PC 병행 사용자가 많아 <strong>장시간 플레이/고성능 환경 PC 클라이언트 활용도</strong>가 높음</li>
+                <li>태블릿(平板) 포함 세 가지 기기를 모두 활용하는 응답자도 상당수 — <strong>다양한 화면 크기·사양 대응 기기 최적화</strong>가 필수</li>
+              </ul>
+            </div>
+
+            <div class="bars">
+              <div class="bar-row"><div class="bar-label">모바일 기기</div><div class="bar-track"><i style="width:79.1%"></i></div><div class="bar-pct">79.1<i>%</i><span class="bar-cnt">2,931건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">PC</div><div class="bar-track"><i style="width:19.8%"></i></div><div class="bar-pct">19.8<i>%</i><span class="bar-cnt">735건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">기타 및 미응답</div><div class="bar-track"><i style="width:1.0%"></i></div><div class="bar-pct">1.0<i>%</i><span class="bar-cnt">38건</span></div></div>
+            </div>
+
+            <table class="kw-table">
+              <caption>카테고리별 주요 키워드</caption>
+              <thead><tr><th>카테고리</th><th>주요 키워드</th></tr></thead>
+              <tbody>
+                <tr><td class="kw-cat">모바일 기기</td><td class="kw-list">手機(휴대폰) 2,386 · 平板(태블릿) 545</td></tr>
+                <tr><td class="kw-cat">PC</td><td class="kw-list">PC 735</td></tr>
+                <tr><td class="kw-cat">기타 및 미응답</td><td class="kw-list">其他(기타), 不選擇(선택 안 함)</td></tr>
+              </tbody>
+            </table>
+          </article>
+
+          <!-- Q6 -->
+          <article class="q-block" id="q6">
+            <div class="q-head">
+              <span class="q-num">Q6</span>
+              <span class="q-meta">유형: <code>multi</code> · 응답 수: 5,344</span>
+            </div>
+            <h3 class="q-title">평소 즐겨 이용하는 SNS 또는 플랫폼을 선택해 주세요.</h3>
+
+            <div class="insight">
+              <div class="insight-label">Insight</div>
+              <ul>
+                <li><strong>Facebook(33.3%)과 Instagram(22.2%)이 압도적 이용률</strong>로 대다수 응답자의 핵심 소셜 미디어 플랫폼으로 확고히 자리 잡음</li>
+                <li>SNS와 함께 <strong>YouTube VOD 및 라이브 스트리밍 플랫폼(Twitch 등)</strong>을 병행 이용하는 비중이 매우 높아, 영상 중심의 콘텐츠 소비가 주류 패턴</li>
+                <li>TikTok, X(Twitter), Discord 등 특정 목적 플랫폼 이용 사례가 꾸준히 확인되고, <strong>소셜 미디어를 전혀 사용하지 않는 응답자(4.2%)</strong>도 일부 존재</li>
+              </ul>
+            </div>
+
+            <div class="bars">
+              <div class="bar-row"><div class="bar-label">페이스북</div><div class="bar-track"><i style="width:33.3%"></i></div><div class="bar-pct">33.3<i>%</i><span class="bar-cnt">1,780건</span></div></div>
+              <div class="bar-row"><div class="bar-label">인스타그램</div><div class="bar-track"><i style="width:22.2%"></i></div><div class="bar-pct">22.2<i>%</i><span class="bar-cnt">1,189건</span></div></div>
+              <div class="bar-row"><div class="bar-label">유튜브</div><div class="bar-track"><i style="width:16.1%"></i></div><div class="bar-pct">16.1<i>%</i><span class="bar-cnt">863건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">라이브 스트리밍</div><div class="bar-track"><i style="width:10.6%"></i></div><div class="bar-pct">10.6<i>%</i><span class="bar-cnt">568건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">틱톡</div><div class="bar-track"><i style="width:5.3%"></i></div><div class="bar-pct">5.3<i>%</i><span class="bar-cnt">283건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">X (트위터)</div><div class="bar-track"><i style="width:4.9%"></i></div><div class="bar-pct">4.9<i>%</i><span class="bar-cnt">263건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">사용하지 않음</div><div class="bar-track"><i style="width:4.2%"></i></div><div class="bar-pct">4.2<i>%</i><span class="bar-cnt">223건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">사용자 커뮤니티</div><div class="bar-track"><i style="width:2.6%"></i></div><div class="bar-pct">2.6<i>%</i><span class="bar-cnt">141건</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">스냅챗</div><div class="bar-track"><i style="width:0.2%"></i></div><div class="bar-pct">0.2<i>%</i><span class="bar-cnt">10건</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">라인</div><div class="bar-track"><i style="width:0.1%"></i></div><div class="bar-pct">0.1<i>%</i><span class="bar-cnt">7건</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">스레드</div><div class="bar-track"><i style="width:0.1%"></i></div><div class="bar-pct">0.1<i>%</i><span class="bar-cnt">4건</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">바하무트</div><div class="bar-track"><i style="width:0.1%"></i></div><div class="bar-pct">0.1<i>%</i><span class="bar-cnt">4건</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">기타</div><div class="bar-track"><i style="width:0.1%"></i></div><div class="bar-pct">0.1<i>%</i><span class="bar-cnt">3건</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">위챗·비리비리</div><div class="bar-track"><i style="width:0.1%"></i></div><div class="bar-pct">0.1<i>%</i><span class="bar-cnt">4건</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">샤오홍슈·왓츠앱</div><div class="bar-track"><i style="width:0.0%"></i></div><div class="bar-pct">0.0<i>%</i><span class="bar-cnt">2건</span></div></div>
+            </div>
+
+            <div class="expand-wrap">
+              <button type="button" class="expand-btn"
+                data-expand-label="나머지 8개 카테고리 더보기"
+                data-collapse-label="접기">나머지 8개 카테고리 더보기</button>
+            </div>
+
+            <table class="kw-table">
+              <caption>카테고리별 주요 키워드</caption>
+              <thead><tr><th>카테고리</th><th>주요 키워드</th></tr></thead>
+              <tbody>
+                <tr><td class="kw-cat">페이스북</td><td class="kw-list">Facebook</td></tr>
+                <tr><td class="kw-cat">인스타그램</td><td class="kw-list">Instagram</td></tr>
+                <tr><td class="kw-cat">유튜브</td><td class="kw-list">YouTube VOD</td></tr>
+                <tr><td class="kw-cat">라이브 스트리밍</td><td class="kw-list">直播平台(라이브 스트리밍 플랫폼)</td></tr>
+                <tr><td class="kw-cat">틱톡</td><td class="kw-list">TikTok, 抖音</td></tr>
+                <tr><td class="kw-cat">X (트위터)</td><td class="kw-list">X (原Twitter)</td></tr>
+                <tr><td class="kw-cat">사용하지 않음</td><td class="kw-list">不使用</td></tr>
+                <tr><td class="kw-cat">사용자 커뮤니티</td><td class="kw-list">使用者社群平台</td></tr>
+                <tr class="kw-more" hidden><td class="kw-cat">스냅챗</td><td class="kw-list">Snapchat (10)</td></tr>
+                <tr class="kw-more" hidden><td class="kw-cat">라인</td><td class="kw-list">Line (7)</td></tr>
+                <tr class="kw-more" hidden><td class="kw-cat">스레드</td><td class="kw-list">Threads (4)</td></tr>
+                <tr class="kw-more" hidden><td class="kw-cat">바하무트</td><td class="kw-list">巴哈姆特 (3) · 巴哈 (1)</td></tr>
+                <tr class="kw-more" hidden><td class="kw-cat">기타</td><td class="kw-list">8592 (1) · I'm (1) · 多種平台,不使用 (1)</td></tr>
+                <tr class="kw-more" hidden><td class="kw-cat">위챗</td><td class="kw-list">WeChat (2)</td></tr>
+                <tr class="kw-more" hidden><td class="kw-cat">비리비리</td><td class="kw-list">bilibili (2)</td></tr>
+                <tr class="kw-more" hidden><td class="kw-cat">샤오홍슈</td><td class="kw-list">小紅書 (1)</td></tr>
+                <tr class="kw-more" hidden><td class="kw-cat">왓츠앱</td><td class="kw-list">WhatsApp (1)</td></tr>
+              </tbody>
+            </table>
+          </article>
+
+          <!-- Q6-1 -->
+          <article class="q-block" id="q6-1">
+            <div class="q-head">
+              <span class="q-num">Q6-1</span>
+              <span class="q-meta">유형: <code>multi</code> · 총 응답: 3,787</span>
+            </div>
+            <h3 class="q-title">서머너즈 워 정보를 얻기 위해 이용하시는 SNS 또는 플랫폼을 선택해 주세요.</h3>
+
+            <div class="insight">
+              <div class="insight-label">Insight</div>
+              <ul>
+                <li><strong>Facebook(41.0%)이 압도적 주류 정보 채널</strong>이며, YouTube(VOD·라이브) 영상 기반 정보 습득이 그 뒤를 잇는 핵심 보조 수단</li>
+                <li><strong>바하무트(Bahamut) 같은 지역 특화 플랫폼과 Discord, Reddit 등 커뮤니티</strong> 활용도가 높아 심도 있는 전략 공유와 유저 간 소통이 활발</li>
+                <li>Instagram·TikTok 등 비주얼 중심 플랫폼의 영향력은 상대적으로 낮으며, <strong>외부 SNS를 전혀 활용하지 않고 게임 내 정보에만 의존하는 유저층</strong>도 유의미한 비중</li>
+              </ul>
+            </div>
+
+            <div class="bars">
+              <div class="bar-row"><div class="bar-label">Facebook</div><div class="bar-track"><i style="width:41.0%"></i></div><div class="bar-pct">41.0<i>%</i><span class="bar-cnt">1,551건</span></div></div>
+              <div class="bar-row"><div class="bar-label">유튜브</div><div class="bar-track"><i style="width:21.4%"></i></div><div class="bar-pct">21.4<i>%</i><span class="bar-cnt">809건</span></div></div>
+              <div class="bar-row"><div class="bar-label">라이브 스트리밍</div><div class="bar-track"><i style="width:17.1%"></i></div><div class="bar-pct">17.1<i>%</i><span class="bar-cnt">648건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">인스타그램</div><div class="bar-track"><i style="width:9.3%"></i></div><div class="bar-pct">9.3<i>%</i><span class="bar-cnt">353건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">사용자 커뮤니티</div><div class="bar-track"><i style="width:4.2%"></i></div><div class="bar-pct">4.2<i>%</i><span class="bar-cnt">158건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">틱톡</div><div class="bar-track"><i style="width:2.5%"></i></div><div class="bar-pct">2.5<i>%</i><span class="bar-cnt">96건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">X (트위터)</div><div class="bar-track"><i style="width:1.6%"></i></div><div class="bar-pct">1.6<i>%</i><span class="bar-cnt">61건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">라인·지인추천·스냅챗</div><div class="bar-track"><i style="width:1.3%"></i></div><div class="bar-pct">1.3<i>%</i><span class="bar-cnt">47건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">바하무트</div><div class="bar-track"><i style="width:1.1%"></i></div><div class="bar-pct">1.1<i>%</i><span class="bar-cnt">41건</span></div></div>
+            </div>
+
+            <table class="kw-table">
+              <caption>카테고리별 주요 키워드</caption>
+              <thead><tr><th>카테고리</th><th>주요 키워드</th></tr></thead>
+              <tbody>
+                <tr><td class="kw-cat">Facebook</td><td class="kw-list">Facebook</td></tr>
+                <tr><td class="kw-cat">유튜브</td><td class="kw-list">YouTube VOD</td></tr>
+                <tr><td class="kw-cat">라이브 스트리밍</td><td class="kw-list">直播平台 (라이브 스트리밍 플랫폼)</td></tr>
+                <tr><td class="kw-cat">인스타그램</td><td class="kw-list">Instagram</td></tr>
+                <tr><td class="kw-cat">사용자 커뮤니티</td><td class="kw-list">使用者社群平台 (155) · 玩家群組 (1) · 其他論壇 (1) · 台灣在地平台 (1)</td></tr>
+                <tr><td class="kw-cat">틱톡</td><td class="kw-list">TikTok (95) · 抖音 (1)</td></tr>
+                <tr><td class="kw-cat">X (트위터)</td><td class="kw-list">X (原Twitter)</td></tr>
+                <tr><td class="kw-cat">라인·지인추천·스냅챗</td><td class="kw-list">Line (20) · 朋友/Friends/家人 추천 (14) · Snapchat (13)</td></tr>
+                <tr><td class="kw-cat">바하무트</td><td class="kw-list">巴哈姆特 (25) · 巴哈 (12) · 기타 바하 관련 4개 키워드</td></tr>
+              </tbody>
+            </table>
+          </article>
+
+          <!-- Q6-2 -->
+          <article class="q-block" id="q6-2">
+            <div class="q-head">
+              <span class="q-num">Q6-2</span>
+              <span class="q-meta">유형: <code>multi</code> · 총 응답: 4,076</span>
+            </div>
+            <h3 class="q-title">서머너즈 워 정보를 얻기 위해 SNS 또는 플랫폼을 즐겨 이용하는 이유는?</h3>
+
+            <div class="insight">
+              <div class="insight-label">Insight</div>
+              <ul>
+                <li>대다수 이용자가 <strong>게임 정보 습득 및 공략 공유(78.3%)</strong>를 최우선 목적으로 삼고 있어, 게임 내 성장을 위한 실질적 가이드라인에 대한 높은 의존도</li>
+                <li><strong>좋아하는 스트리머 영상 시청·이벤트 참여(14.4%)</strong>가 그 뒤를 이어, 단순 정보 검색을 넘어선 엔터테인먼트 소비와 보상 획득이 주요 동기</li>
+                <li>사용자 간 능동적 의견 교류보다는 <strong>필요에 따른 일방향적 정보 탐색 성향</strong>이 강하며, 플랫폼을 전혀 이용하지 않는 층(4.7%)도 유의미</li>
+              </ul>
+            </div>
+
+            <div class="bars">
+              <div class="bar-row"><div class="bar-label">정보 검색·공략</div><div class="bar-track"><i style="width:78.3%"></i></div><div class="bar-pct">78.3<i>%</i><span class="bar-cnt">3,190건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">콘텐츠 시청·이벤트</div><div class="bar-track"><i style="width:14.4%"></i></div><div class="bar-pct">14.4<i>%</i><span class="bar-cnt">585건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">미사용 및 기타</div><div class="bar-track"><i style="width:4.7%"></i></div><div class="bar-pct">4.7<i>%</i><span class="bar-cnt">190건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">소통·인적 네트워크</div><div class="bar-track"><i style="width:2.6%"></i></div><div class="bar-pct">2.6<i>%</i><span class="bar-cnt">107건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">보상 획득</div><div class="bar-track"><i style="width:0.1%"></i></div><div class="bar-pct">0.1<i>%</i><span class="bar-cnt">4건</span></div></div>
+            </div>
+
+            <table class="kw-table">
+              <caption>카테고리별 주요 키워드</caption>
+              <thead><tr><th>카테고리</th><th>주요 키워드</th></tr></thead>
+              <tbody>
+                <tr><td class="kw-cat">정보 검색·공략</td><td class="kw-list">게임 정보 검색 (1,595) · 공략 내용 공유 (1,595)</td></tr>
+                <tr><td class="kw-cat">콘텐츠 시청·이벤트</td><td class="kw-list">스트리머 영상 시청 (388) · 커뮤니티 이벤트 참여 (195) · 이벤트 확인 (2)</td></tr>
+                <tr><td class="kw-cat">미사용 및 기타</td><td class="kw-list">不使用 (185) · 습관 (1) · 둘러보기 (1) · 위 항목 모두 해당 (1) · 비지역 플랫폼 (1) · 이유 없음 (1)</td></tr>
+                <tr><td class="kw-cat">소통·인적 네트워크</td><td class="kw-list">의견 교환 (105) · 친구 (Fd 포함, 2)</td></tr>
+                <tr><td class="kw-cat">보상 획득</td><td class="kw-list">게임 보상 획득 (2) · 쿠폰 번호 조회·보상 (1) · 무료 쿠폰 조회·보상 (1)</td></tr>
+              </tbody>
+            </table>
+          </article>
+
+          <!-- Q7 -->
+          <article class="q-block" id="q7">
+            <div class="q-head">
+              <span class="q-num">Q7</span>
+              <span class="q-meta">유형: <code>multi</code> · 총 응답: 4,631</span>
+            </div>
+            <h3 class="q-title">새로운 게임을 보통 어떤 경로로 접하시게 되나요?</h3>
+
+            <div class="insight">
+              <div class="insight-label">Insight</div>
+              <ul>
+                <li><strong>친구·가족 추천(27.1%)이 압도적 빈도</strong> — 게임 인지 단계에서 지인 간 구전 효과와 사회적 신뢰가 가장 강력한 유입 동인</li>
+                <li><strong>YouTube(925)와 라이브 스트리밍(252)이 핵심 정보 습득원</strong>으로, 단순 광고보다 실제 플레이 영상이나 커뮤니티 반응이 게임 선택에 중대한 영향</li>
+                <li>앱 스토어 탐색·광고를 통한 발견도 꾸준하지만 대다수 응답자가 여러 경로를 복합 활용 — <strong>다각적 멀티채널 마케팅 전략 유효</strong></li>
+              </ul>
+            </div>
+
+            <div class="bars">
+              <div class="bar-row"><div class="bar-label">주변인 추천</div><div class="bar-track"><i style="width:27.1%"></i></div><div class="bar-pct">27.1<i>%</i><span class="bar-cnt">1,254건</span></div></div>
+              <div class="bar-row"><div class="bar-label">동영상·스트리밍</div><div class="bar-track"><i style="width:25.4%"></i></div><div class="bar-pct">25.4<i>%</i><span class="bar-cnt">1,177건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">앱 스토어·플랫폼</div><div class="bar-track"><i style="width:14.8%"></i></div><div class="bar-pct">14.8<i>%</i><span class="bar-cnt">686건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">소셜미디어·커뮤니티</div><div class="bar-track"><i style="width:14.4%"></i></div><div class="bar-pct">14.4<i>%</i><span class="bar-cnt">668건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">광고·마케팅</div><div class="bar-track"><i style="width:11.1%"></i></div><div class="bar-pct">11.1<i>%</i><span class="bar-cnt">513건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">전문 미디어·리뷰</div><div class="bar-track"><i style="width:4.3%"></i></div><div class="bar-pct">4.3<i>%</i><span class="bar-cnt">200건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">기타·무작위 경로</div><div class="bar-track"><i style="width:2.9%"></i></div><div class="bar-pct">2.9<i>%</i><span class="bar-cnt">133건</span></div></div>
+            </div>
+
+            <table class="kw-table">
+              <caption>카테고리별 주요 키워드</caption>
+              <thead><tr><th>카테고리</th><th>주요 키워드</th></tr></thead>
+              <tbody>
+                <tr><td class="kw-cat">주변인 추천</td><td class="kw-list">친구/가족 추천 (1,253) · 동료 (1)</td></tr>
+                <tr><td class="kw-cat">동영상·스트리밍</td><td class="kw-list">YouTube (925) · 直播平台/스트리밍 (252)</td></tr>
+                <tr><td class="kw-cat">앱 스토어·플랫폼</td><td class="kw-list">App商店 (684) · Steam (2)</td></tr>
+                <tr><td class="kw-cat">소셜미디어·커뮤니티</td><td class="kw-list">社群/커뮤니티 (660) · 巴哈姆特 (6) · Facebook (1) · PTT (1)</td></tr>
+                <tr><td class="kw-cat">광고·마케팅</td><td class="kw-list">廣告 (512) · 관심 있는 IP (1)</td></tr>
+                <tr><td class="kw-cat">전문 미디어·리뷰</td><td class="kw-list">블로그/리뷰 사이트 (126) · 뉴스 보도 (72) · Gamepot (1) · 사용자 리뷰 (1)</td></tr>
+                <tr><td class="kw-cat">기타·무작위 경로</td><td class="kw-list">不選擇 (130) · 무의식적 선택 (1) · 우연히 발견 (1) · 단일 출처 없음 (1)</td></tr>
+              </tbody>
+            </table>
+          </article>
+
+          <!-- Q8 -->
+          <article class="q-block" id="q8">
+            <div class="q-head">
+              <span class="q-num">Q8</span>
+              <span class="q-meta">유형: <code>free</code> · 카테고리화 응답: 1,037</span>
+            </div>
+            <h3 class="q-title">서머너즈 워 외에 관심이 있거나 주로 플레이하는 게임이 있다면 어떤 장르인가요?</h3>
+
+            <div class="insight">
+              <div class="insight-label">Insight</div>
+              <ul>
+                <li>SW 유저들은 <strong>RPG와 전략 장르를 기본적으로 선호</strong>하며, 리그 오브 레전드·전설대결(펜타스톰) 같은 경쟁형 MOBA 및 FPS 게임을 병행하는 비중이 매우 높음</li>
+                <li><strong>원신·붕괴 스타레일 등 최신 서브컬처 게임</strong>과 더불어 RO·메이플스토리·리니지 같은 <strong>전통적 MMORPG IP</strong>에 대해 꾸준한 관심</li>
+                <li>다른 게임을 플레이하지 않는 단일 유저층도 두텁게 형성되어 있으나, <strong>디아블로·POE 같은 하드코어 PC 액션 RPG</strong> 유저들도 주요 비중</li>
+              </ul>
+            </div>
+
+            <div class="bars">
+              <div class="bar-row"><div class="bar-label">RPG·MMORPG</div><div class="bar-track"><i style="width:26.8%"></i></div><div class="bar-pct">26.8<i>%</i><span class="bar-cnt">278건</span></div></div>
+              <div class="bar-row"><div class="bar-label">서브컬처·수집형</div><div class="bar-track"><i style="width:19.9%"></i></div><div class="bar-pct">19.9<i>%</i><span class="bar-cnt">206건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">MOBA·대전</div><div class="bar-track"><i style="width:12.8%"></i></div><div class="bar-pct">12.8<i>%</i><span class="bar-cnt">133건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">FPS·액션</div><div class="bar-track"><i style="width:11.1%"></i></div><div class="bar-pct">11.1<i>%</i><span class="bar-cnt">115건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">전략·카드/보드</div><div class="bar-track"><i style="width:11.0%"></i></div><div class="bar-pct">11.0<i>%</i><span class="bar-cnt">114건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">스포츠·캐주얼·퍼즐</div><div class="bar-track"><i style="width:7.7%"></i></div><div class="bar-pct">7.7<i>%</i><span class="bar-cnt">80건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">방치형·시뮬레이션·생존</div><div class="bar-track"><i style="width:5.4%"></i></div><div class="bar-pct">5.4<i>%</i><span class="bar-cnt">56건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">포켓몬 시리즈</div><div class="bar-track"><i style="width:4.1%"></i></div><div class="bar-pct">4.1<i>%</i><span class="bar-cnt">42건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">하드웨어 플랫폼·기타</div><div class="bar-track"><i style="width:1.3%"></i></div><div class="bar-pct">1.3<i>%</i><span class="bar-cnt">13건</span></div></div>
+            </div>
+
+            <table class="kw-table">
+              <caption>카테고리별 주요 키워드</caption>
+              <thead><tr><th>카테고리</th><th>주요 키워드</th></tr></thead>
+              <tbody>
+                <tr><td class="kw-cat">RPG·MMORPG</td><td class="kw-list">RPG (82) · MMORPG (32) · RO (20) · 楓之谷/메이플 (14) · 七騎士/세븐나이츠 (12) · POE (11) · 天堂M/리니지M (10) · 暗黑破壞神/디아블로 (10) · WoW (9) · 외 30여개</td></tr>
+                <tr><td class="kw-cat">서브컬처·수집형</td><td class="kw-list">養成遊戲 (22) · 原神/원신 (19) · 神魔之塔 (16) · 棕色塵埃2 (12) · 怪物彈珠 (11) · 伊瑟 (11) · SW: 백년전쟁 (11) · 崩鐵/스타레일 (10) · 명조 (9) · 제7서사시 (7)</td></tr>
+                <tr><td class="kw-cat">MOBA·대전</td><td class="kw-list">LOL (42) · 傳說對決/펜타스톰 (32) · 英雄聯盟 (20) · 王者榮耀 (12) · MOBA (11) · 荒野亂鬥/브롤스타즈 (9)</td></tr>
+                <tr><td class="kw-cat">FPS·액션</td><td class="kw-list">FPS (14) · 魔物獵人/몬스터헌터 (14) · SD鋼彈 (12) · 射擊遊戲 (11) · pubg (9) · APEX (6) · 魂系/소울류 (6) · 燕雲十六聲 (6)</td></tr>
+                <tr><td class="kw-cat">전략·카드/보드</td><td class="kw-list">策略遊戲 (16) · 塔防/타워디펜스 (15) · 卡牌類 (13) · 鋼彈G世代 (11) · 戰棋類 (7) · 三國 (7) · 聯盟戰旗/TFT (6) · 爐石戰記/하스스톤 (5)</td></tr>
+                <tr><td class="kw-cat">스포츠·캐주얼·퍼즐</td><td class="kw-list">休閒/캐주얼 (13) · 益智/퍼즐 (13) · 棒球/야구 (7) · 麻將/마작 (5) · 博弈 (4) · 肉鴿/로그라이크 (4)</td></tr>
+                <tr><td class="kw-cat">방치형·시뮬레이션·생존</td><td class="kw-list">模擬經營 (9) · 放置遊戲 (8) · 末日生存 (8) · 放置類 (6) · 建造 (3) · minecraft (3) · 沙盒 (3)</td></tr>
+                <tr><td class="kw-cat">포켓몬 시리즈</td><td class="kw-list">寶可夢/포켓몬 (15) · Pokémon Go (15) · Pokemon (7) · 神奇寶貝/포켓몬스터 (5)</td></tr>
+                <tr><td class="kw-cat">하드웨어 플랫폼·기타</td><td class="kw-list">Nintendo Switch (5) · PS5 (3) · PC 3A 대작 (1) · PC 온라인 (1) · 대만 제작 게임 (1)</td></tr>
+              </tbody>
+            </table>
+          </article>
+
+          <!-- Q9 -->
+          <article class="q-block" id="q9">
+            <div class="q-head">
+              <span class="q-num">Q9</span>
+              <span class="q-meta">유형: <code>free</code> · 응답 수: 1,373</span>
+            </div>
+            <h3 class="q-title">평소에 관심 갖고 즐겨 보는 인플루언서가 있다면 말씀해 주세요.</h3>
+
+            <div class="insight">
+              <div class="insight-label">Insight</div>
+              <ul>
+                <li><strong>'大B(대B)'와 '旺來/翁來(왕라이)'가 압도적 빈도</strong>로 언급되어, 게임 내 전략 및 공략을 공유하는 핵심 인플루언서가 커뮤니티에서 가장 높은 영향력</li>
+                <li>SeanB·Seiishizo 같은 <strong>글로벌 크리에이터</strong>와 Dinter(딘터)·史丹利(스탠리) 등 <strong>대만 내 종합 게임 방송인</strong>이 고루 언급 — 시청 취향이 특정 언어권에 국한되지 않음</li>
+                <li>상당수 유저(32.4%)가 관심 있는 인플루언서가 없다고 답했으나, 응답자 사이에서는 <strong>Summoners Daily처럼 최신 정보 요약·전문 분석을 제공하는 채널</strong>에 대한 선호도가 매우 높음</li>
+              </ul>
+            </div>
+
+            <div class="bars">
+              <div class="bar-row"><div class="bar-label">무응답·없음</div><div class="bar-track"><i style="width:32.4%"></i></div><div class="bar-pct">32.4<i>%</i><span class="bar-cnt">446건</span></div></div>
+              <div class="bar-row"><div class="bar-label">旺來·翁來 (왕라이)</div><div class="bar-track"><i style="width:20.7%"></i></div><div class="bar-pct">20.7<i>%</i><span class="bar-cnt">284건</span></div></div>
+              <div class="bar-row"><div class="bar-label">大B (대B)</div><div class="bar-track"><i style="width:19.3%"></i></div><div class="bar-pct">19.3<i>%</i><span class="bar-cnt">265건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">法術 (법술)</div><div class="bar-track"><i style="width:4.1%"></i></div><div class="bar-pct">4.1<i>%</i><span class="bar-cnt">57건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">ERIC.B</div><div class="bar-track"><i style="width:3.3%"></i></div><div class="bar-pct">3.3<i>%</i><span class="bar-cnt">46건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">NL·Obabo·Seiishizo</div><div class="bar-track"><i style="width:3.1%"></i></div><div class="bar-pct">3.1<i>%</i><span class="bar-cnt">42건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">SeanB</div><div class="bar-track"><i style="width:2.8%"></i></div><div class="bar-pct">2.8<i>%</i><span class="bar-cnt">39건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">Summoners Daily</div><div class="bar-track"><i style="width:2.4%"></i></div><div class="bar-pct">2.4<i>%</i><span class="bar-cnt">33건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">Dinter (딘터)</div><div class="bar-track"><i style="width:1.3%"></i></div><div class="bar-pct">1.3<i>%</i><span class="bar-cnt">18건</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">三玖 (미쿠)</div><div class="bar-track"><i style="width:0.8%"></i></div><div class="bar-pct">0.8<i>%</i><span class="bar-cnt">11건</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">大美 (다메이)</div><div class="bar-track"><i style="width:0.7%"></i></div><div class="bar-pct">0.7<i>%</i><span class="bar-cnt">10건</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">史丹利 (스탠리)</div><div class="bar-track"><i style="width:0.7%"></i></div><div class="bar-pct">0.7<i>%</i><span class="bar-cnt">9건</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">羅傑 (로저)</div><div class="bar-track"><i style="width:0.7%"></i></div><div class="bar-pct">0.7<i>%</i><span class="bar-cnt">9건</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">離殤 (리샹)</div><div class="bar-track"><i style="width:0.7%"></i></div><div class="bar-pct">0.7<i>%</i><span class="bar-cnt">9건</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">林嘉瑋·館長·洪凱宇</div><div class="bar-track"><i style="width:1.5%"></i></div><div class="bar-pct">1.5<i>%</i><span class="bar-cnt">각 7건</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">齊哥·培寶·鍾少·asmongold</div><div class="bar-track"><i style="width:1.5%"></i></div><div class="bar-pct">1.5<i>%</i><span class="bar-cnt">각 5~6건</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">Faker·文老爹·小許·MELODY</div><div class="bar-track"><i style="width:1.2%"></i></div><div class="bar-pct">1.2<i>%</i><span class="bar-cnt">각 4건</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">기타 12개 채널</div><div class="bar-track"><i style="width:2.0%"></i></div><div class="bar-pct">2.0<i>%</i><span class="bar-cnt">각 2~3건</span></div></div>
+            </div>
+
+            <div class="expand-wrap">
+              <button type="button" class="expand-btn"
+                data-expand-label="기타 인플루언서 더보기"
+                data-collapse-label="접기">기타 인플루언서 더보기</button>
+            </div>
+
+            <table class="kw-table">
+              <caption>카테고리별 주요 키워드</caption>
+              <thead><tr><th>카테고리</th><th>주요 키워드</th></tr></thead>
+              <tbody>
+                <tr><td class="kw-cat">무응답·없음</td><td class="kw-list">무응답 (397) · 없음 (28) · 관심 없음 (15) · 기타 무관심 표현 (6)</td></tr>
+                <tr><td class="kw-cat">旺來·翁來 (왕라이)</td><td class="kw-list">旺來 (168) · 翁來 (102) · 鳳梨 (14)</td></tr>
+                <tr><td class="kw-cat">大B (대B)</td><td class="kw-list">大B (262) · 大逼 (2) · k逼 (1)</td></tr>
+                <tr><td class="kw-cat">法術 (법술)</td><td class="kw-list">法術 (53) · 法師 (4)</td></tr>
+                <tr><td class="kw-cat">ERIC.B</td><td class="kw-list">ERIC.B (25) · Eric7B (21)</td></tr>
+                <tr><td class="kw-cat">NL·Obabo·Seiishizo</td><td class="kw-list">NL/熊汶銨 (15) · Obabo (15) · Seiishizo (12)</td></tr>
+                <tr><td class="kw-cat">SeanB</td><td class="kw-list">SeanB (39)</td></tr>
+                <tr><td class="kw-cat">Summoners Daily</td><td class="kw-list">Summoners daily (32) · 魔靈日常 (1)</td></tr>
+                <tr><td class="kw-cat">Dinter (딘터)</td><td class="kw-list">Dinter (18)</td></tr>
+                <tr class="kw-more" hidden><td class="kw-cat">三玖 (미쿠)</td><td class="kw-list">三玖 (6) · 39 (4) · 39.0 시청 (1)</td></tr>
+                <tr class="kw-more" hidden><td class="kw-cat">大美 (다메이)</td><td class="kw-list">大美 (6) · 小美 (4)</td></tr>
+                <tr class="kw-more" hidden><td class="kw-cat">史丹利 (스탠리)</td><td class="kw-list">史丹利 (6) · Stanley (2) · 慎丹利 (1)</td></tr>
+                <tr class="kw-more" hidden><td class="kw-cat">羅傑 (로저)</td><td class="kw-list">羅傑 (9)</td></tr>
+                <tr class="kw-more" hidden><td class="kw-cat">離殤 (리샹)</td><td class="kw-list">離殤 (8) · 風㴝 (1)</td></tr>
+                <tr class="kw-more" hidden><td class="kw-cat">林嘉瑋·館長·洪凱宇</td><td class="kw-list">林嘉瑋 (7) · 館長 (7) · 洪凱宇 (7)</td></tr>
+                <tr class="kw-more" hidden><td class="kw-cat">齊哥·培寶·鍾少·asmongold</td><td class="kw-list">齊哥 (6) · 培寶/撥撥寶 (5) · 鍾少 (5) · asmongold (5)</td></tr>
+                <tr class="kw-more" hidden><td class="kw-cat">Faker·文老爹·小許·MELODY</td><td class="kw-list">Faker (4) · 文老爹 (4) · 小許 (4) · 美絮子MELODY (4)</td></tr>
+                <tr class="kw-more" hidden><td class="kw-cat">기타 12개 채널</td><td class="kw-list">다양한 시청·호의 (7) · GODJJ (3) · 次元召喚所/차원소환소 (3) · WKG SW (3) · 懶貓/란마오 (3) · 平民百姓/평민백성 (3) · 達哥/다거 (3) · 老皮/라오피 (3) · 貝克/베이커 (3) · 阿神/아신 (3) · KenjiSW (3) · 哈傻/하사 (2)</td></tr>
+              </tbody>
+            </table>
+          </article>
+
+          <!-- Q10 -->
+          <article class="q-block" id="q10">
+            <div class="q-head">
+              <span class="q-num">Q10</span>
+              <span class="q-meta">유형: <code>single</code> · 응답 수: 2,595</span>
+            </div>
+            <h3 class="q-title">소환사님의 현재 소환사 레벨을 선택해 주세요.</h3>
+
+            <div class="insight">
+              <div class="insight-label">Insight</div>
+              <ul>
+                <li>응답자의 <strong>88.5%가 Lv.91~100 만렙</strong>에 도달한 고성숙 시장</li>
+                <li>Lv.71 이하 신규·복귀 유저는 <strong>9.5%</strong>에 불과 — 신규 유입과 진입 장벽 완화가 중요한 운영 과제로 부상</li>
+              </ul>
+            </div>
+
+            <div class="headline-grid">
+              <div class="headline">
+                <div class="lbl">Lv.91~100 (만렙)</div>
+                <div class="num">88.5<i>%</i></div>
+                <div class="desc">2,297명 · 사실상 만렙 시장</div>
+              </div>
+              <div class="headline">
+                <div class="lbl">Lv.71 이하</div>
+                <div class="num">9.5<i>%</i></div>
+                <div class="desc">245명 · 신규/복귀 유저</div>
+              </div>
+            </div>
+
+            <div class="bars">
+              <div class="bar-row"><div class="bar-label">Lv.91~100</div><div class="bar-track"><i style="width:88.5%"></i></div><div class="bar-pct">88.5<i>%</i><span class="bar-cnt">2,297명</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">Lv.26~50</div><div class="bar-track"><i style="width:2.8%"></i></div><div class="bar-pct">2.8<i>%</i><span class="bar-cnt">73명</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">Lv.51~70</div><div class="bar-track"><i style="width:2.5%"></i></div><div class="bar-pct">2.5<i>%</i><span class="bar-cnt">64명</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">Lv.71~90</div><div class="bar-track"><i style="width:2.3%"></i></div><div class="bar-pct">2.3<i>%</i><span class="bar-cnt">59명</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">Lv.1~25</div><div class="bar-track"><i style="width:1.9%"></i></div><div class="bar-pct">1.9<i>%</i><span class="bar-cnt">49명</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">선택 안 함</div><div class="bar-track"><i style="width:2.0%"></i></div><div class="bar-pct">2.0<i>%</i><span class="bar-cnt">53명</span></div></div>
+            </div>
+          </article>
+
+          <!-- Q11 -->
+          <article class="q-block" id="q11">
+            <div class="q-head">
+              <span class="q-num">Q11</span>
+              <span class="q-meta">유형: <code>single</code> · 응답 수: 2,595</span>
+            </div>
+            <h3 class="q-title">소환사님은 일주일에 서머너즈 워를 보통 며칠 접속하시나요?</h3>
+
+            <div class="insight">
+              <div class="insight-label">Insight</div>
+              <ul>
+                <li>매일 접속이 <strong>84.5%</strong>로 데일리 리텐션이 극도로 안정적</li>
+                <li>데일리 루틴(출석·일일 임무·길드)에 강하게 락인된 상태</li>
+                <li>이탈 방지보다 <strong>데일리 보상·콘텐츠 다양성 확장</strong>이 우선순위</li>
+              </ul>
+            </div>
+
+            <div class="bars">
+              <div class="bar-row"><div class="bar-label">매일 접속</div><div class="bar-track"><i style="width:84.5%"></i></div><div class="bar-pct">84.5<i>%</i><span class="bar-cnt">2,194명</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">접속일 불규칙</div><div class="bar-track"><i style="width:5.9%"></i></div><div class="bar-pct">5.9<i>%</i><span class="bar-cnt">152명</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">주 5일 이상</div><div class="bar-track"><i style="width:5.4%"></i></div><div class="bar-pct">5.4<i>%</i><span class="bar-cnt">139명</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">선택 안 함</div><div class="bar-track"><i style="width:1.8%"></i></div><div class="bar-pct">1.8<i>%</i><span class="bar-cnt">48명</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">주 3일 이상</div><div class="bar-track"><i style="width:1.7%"></i></div><div class="bar-pct">1.7<i>%</i><span class="bar-cnt">44명</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">주 2일 이하</div><div class="bar-track"><i style="width:0.7%"></i></div><div class="bar-pct">0.7<i>%</i><span class="bar-cnt">18명</span></div></div>
+            </div>
+          </article>
+
+          <!-- Q12 -->
+          <article class="q-block" id="q12">
+            <div class="q-head">
+              <span class="q-num">Q12</span>
+              <span class="q-meta">유형: <code>single</code> · 응답 수: 2,595</span>
+            </div>
+            <h3 class="q-title">접속했을 때 보통 어느 정도 시간동안 플레이하나요?</h3>
+
+            <div class="insight">
+              <div class="insight-label">Insight</div>
+              <ul>
+                <li>1~5시간 세션이 <strong>52.2%</strong>로 가장 큰 묶음, 5시간 이상 헤비 유저도 <strong>17.1%</strong></li>
+                <li>30분 미만 짧은 세션 비중은 5.5%로 낮음 — <strong>장시간 몰입형 콘텐츠</strong> 수요가 검증된 시장</li>
+              </ul>
+            </div>
+
+            <div class="bars">
+              <div class="bar-row"><div class="bar-label">1~2시간</div><div class="bar-track"><i style="width:28.2%"></i></div><div class="bar-pct">28.2<i>%</i><span class="bar-cnt">731명</span></div></div>
+              <div class="bar-row"><div class="bar-label">2~5시간</div><div class="bar-track"><i style="width:24.0%"></i></div><div class="bar-pct">24.0<i>%</i><span class="bar-cnt">624명</span></div></div>
+              <div class="bar-row"><div class="bar-label">30분~1시간</div><div class="bar-track"><i style="width:20.3%"></i></div><div class="bar-pct">20.3<i>%</i><span class="bar-cnt">528명</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">5시간 이상</div><div class="bar-track"><i style="width:17.1%"></i></div><div class="bar-pct">17.1<i>%</i><span class="bar-cnt">443명</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">30분 이내</div><div class="bar-track"><i style="width:5.5%"></i></div><div class="bar-pct">5.5<i>%</i><span class="bar-cnt">144명</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">선택 안 함</div><div class="bar-track"><i style="width:4.8%"></i></div><div class="bar-pct">4.8<i>%</i><span class="bar-cnt">125명</span></div></div>
+            </div>
+          </article>
+
+          <!-- Q13 -->
+          <article class="q-block" id="q13">
+            <div class="q-head">
+              <span class="q-num">Q13</span>
+              <span class="q-meta">유형: <code>single</code> · 응답 수: 2,595</span>
+            </div>
+            <h3 class="q-title">보통 접속하여 집중적으로 플레이하는 시간대는 언제인가요?</h3>
+
+            <div class="insight">
+              <div class="insight-label">Insight</div>
+              <ul>
+                <li>저녁 시간대(<strong>16~24시 합산 51.9%</strong>)에 플레이 집중</li>
+                <li>점검·이벤트 시작·푸시는 <strong>저녁 시간대 중심 설계</strong>가 효과적 — 직장인·학생 라이프스타일과 잘 부합</li>
+              </ul>
+            </div>
+
+            <div class="bars">
+              <div class="bar-row"><div class="bar-label">20시~24시</div><div class="bar-track"><i style="width:38.5%"></i></div><div class="bar-pct">38.5<i>%</i><span class="bar-cnt">998명</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">선택 안 함</div><div class="bar-track"><i style="width:29.5%"></i></div><div class="bar-pct">29.5<i>%</i><span class="bar-cnt">765명</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">16시~20시</div><div class="bar-track"><i style="width:13.4%"></i></div><div class="bar-pct">13.4<i>%</i><span class="bar-cnt">349명</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">12시~15시</div><div class="bar-track"><i style="width:7.4%"></i></div><div class="bar-pct">7.4<i>%</i><span class="bar-cnt">193명</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">06시~12시</div><div class="bar-track"><i style="width:5.6%"></i></div><div class="bar-pct">5.6<i>%</i><span class="bar-cnt">146명</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">00시~06시</div><div class="bar-track"><i style="width:5.5%"></i></div><div class="bar-pct">5.5<i>%</i><span class="bar-cnt">144명</span></div></div>
+            </div>
+          </article>
+
+          <!-- Q14 -->
+          <article class="q-block" id="q14">
+            <div class="q-head">
+              <span class="q-num">Q14</span>
+              <span class="q-meta">유형: <code>multi</code> · 총 응답: 6,313 (중복 포함)</span>
+            </div>
+            <h3 class="q-title">현재 서머너즈 워를 계속 플레이하게 만드는 매력적인 콘텐츠를 골라주세요.</h3>
+
+            <div class="insight">
+              <div class="insight-label">Insight</div>
+              <ul>
+                <li>응답자의 압도적 다수가 <strong>'새로운 마령 소환 및 수집'</strong>을 가장 강력한 동기로 꼽아, 캐릭터 획득에 대한 성취감이 게임 유지의 핵심 원동력</li>
+                <li>아레나·월드 아레나·점령전 등 <strong>유저 간 경쟁(PvP)과 고난도 PvE 콘텐츠가 균형 있게</strong> 선택 — 수집한 캐릭터를 활용할 수 있는 다양한 전장이 중요하게 작용</li>
+                <li>10년 가까운 서비스 기간의 영향으로 <strong>일상 습관·길드 유대감·매몰 비용</strong> 등 정서적 요인이 장기 유저들을 붙잡는 주요소</li>
+              </ul>
+            </div>
+
+            <div class="bars">
+              <div class="bar-row"><div class="bar-label">PVE 콘텐츠</div><div class="bar-track"><i style="width:36.9%"></i></div><div class="bar-pct">36.9<i>%</i><span class="bar-cnt">2,331건</span></div></div>
+              <div class="bar-row"><div class="bar-label">소환 및 수집</div><div class="bar-track"><i style="width:34.4%"></i></div><div class="bar-pct">34.4<i>%</i><span class="bar-cnt">2,169건</span></div></div>
+              <div class="bar-row"><div class="bar-label">PVP 콘텐츠</div><div class="bar-track"><i style="width:27.5%"></i></div><div class="bar-pct">27.5<i>%</i><span class="bar-cnt">1,733건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">습관 및 정서</div><div class="bar-track"><i style="width:0.4%"></i></div><div class="bar-pct">0.4<i>%</i><span class="bar-cnt">28건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">시스템·기타 의견</div><div class="bar-track"><i style="width:0.3%"></i></div><div class="bar-pct">0.3<i>%</i><span class="bar-cnt">19건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">커뮤니티 및 소셜</div><div class="bar-track"><i style="width:0.2%"></i></div><div class="bar-pct">0.2<i>%</i><span class="bar-cnt">14건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">육성 및 파밍</div><div class="bar-track"><i style="width:0.2%"></i></div><div class="bar-pct">0.2<i>%</i><span class="bar-cnt">13건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">외형 및 비주얼</div><div class="bar-track"><i style="width:0.1%"></i></div><div class="bar-pct">0.1<i>%</i><span class="bar-cnt">6건</span></div></div>
+            </div>
+
+            <table class="kw-table">
+              <caption>카테고리별 주요 키워드</caption>
+              <thead><tr><th>카테고리</th><th>주요 키워드</th></tr></thead>
+              <tbody>
+                <tr><td class="kw-cat">PVE 콘텐츠</td><td class="kw-list">시험의 탑 (765) · 카이로스 던전 (561) · 차원 홀 (486) · 혼돈의 신전/이계의 틈 (261) · 이계 레이드 (258)</td></tr>
+                <tr><td class="kw-cat">소환 및 수집</td><td class="kw-list">새로운 몬스터 소환·수집 (2,142) · 빛/어둠 태생 5성 기대 (19) · 소환의 쾌감 (4) · 외 4개</td></tr>
+                <tr><td class="kw-cat">PVP 콘텐츠</td><td class="kw-list">실시간 PvP (693) · 길드 단체 PvP (640) · 아레나 서버대전 (399) · 2vs2 (1)</td></tr>
+                <tr><td class="kw-cat">습관 및 정서</td><td class="kw-list">시간 때우기 (13) · 게임 습관·애착 (8) · 계륵 (2) · 일상 (1) · 외 4개</td></tr>
+                <tr><td class="kw-cat">시스템·기타 의견</td><td class="kw-list">혜자 이벤트 보상 (5) · 콜라보 콘텐츠 (4) · 밸런스 기대 (3) · 외 7개</td></tr>
+                <tr><td class="kw-cat">커뮤니티 및 소셜</td><td class="kw-list">소셜·친구 (10) · 채팅 기능 (2) · 길드원 (1) · 채팅 최적화 (1)</td></tr>
+                <tr><td class="kw-cat">육성 및 파밍</td><td class="kw-list">룬 파밍·강화 (6) · 몬스터 육성·양성 (4) · 완벽한 룬 (1) · 강해지기 (1) · 외 1개</td></tr>
+                <tr><td class="kw-cat">외형 및 비주얼</td><td class="kw-list">몬스터 외형·형상변환 (3) · 특별 외형 스킨 (1) · 스킨 가격 인하 (1) · 몬스터 둘러보기 (1)</td></tr>
+              </tbody>
+            </table>
+          </article>
+
+          <!-- Q14-1 -->
+          <article class="q-block" id="q14-1">
+            <div class="q-head">
+              <span class="q-num">Q14-1</span>
+              <span class="q-meta">유형: <code>free</code> · 응답 수: 1,423</span>
+            </div>
+            <h3 class="q-title">해당 콘텐츠를 선택하신 이유가 있다면 말씀해 주세요.</h3>
+
+            <div class="insight">
+              <div class="insight-label">Insight</div>
+              <ul>
+                <li>몬스터 수집과 도감 완성, 특히 <strong>획득 난이도가 높은 '빛/암 속성' 캐릭터를 향한 갈망</strong>이 가장 압도적인 플레이 동기이자 핵심 재미 요소</li>
+                <li>자신의 덱과 룬 조합을 연구하여 PVE 난관을 돌파하거나 PVP 승리를 쟁취할 때 느끼는 <strong>'성취감'과 '전략적 재미'</strong>가 유저들을 장기 근속하게 만드는 주축</li>
+                <li>길드 단위의 협력 콘텐츠와 보상 기반의 일일 퀘스트가 게임을 생활 습관으로 정착시켰으나, <strong>낮은 소환 확률과 과도한 RNG(폭주) 요소에 대한 피로감</strong>도 함께 관찰</li>
+              </ul>
+            </div>
+
+            <div class="bars">
+              <div class="bar-row"><div class="bar-label">수집 및 소환</div><div class="bar-track"><i style="width:33.5%"></i></div><div class="bar-pct">33.5<i>%</i><span class="bar-cnt">477건</span></div></div>
+              <div class="bar-row"><div class="bar-label">게임성 및 비주얼</div><div class="bar-track"><i style="width:18.6%"></i></div><div class="bar-pct">18.6<i>%</i><span class="bar-cnt">265건</span></div></div>
+              <div class="bar-row"><div class="bar-label">전략 및 전투</div><div class="bar-track"><i style="width:17.8%"></i></div><div class="bar-pct">17.8<i>%</i><span class="bar-cnt">254건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">보상 및 파밍</div><div class="bar-track"><i style="width:9.3%"></i></div><div class="bar-pct">9.3<i>%</i><span class="bar-cnt">132건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">편의성 및 습관</div><div class="bar-track"><i style="width:7.2%"></i></div><div class="bar-pct">7.2<i>%</i><span class="bar-cnt">102건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">캐릭터 육성·강화</div><div class="bar-track"><i style="width:6.5%"></i></div><div class="bar-pct">6.5<i>%</i><span class="bar-cnt">93건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">소셜·커뮤니티</div><div class="bar-track"><i style="width:3.9%"></i></div><div class="bar-pct">3.9<i>%</i><span class="bar-cnt">56건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">운영·시스템</div><div class="bar-track"><i style="width:3.1%"></i></div><div class="bar-pct">3.1<i>%</i><span class="bar-cnt">44건</span></div></div>
+            </div>
+
+            <table class="kw-table">
+              <caption>카테고리별 주요 키워드</caption>
+              <thead><tr><th>카테고리</th><th>주요 키워드</th></tr></thead>
+              <tbody>
+                <tr><td class="kw-cat">수집 및 소환</td><td class="kw-list">수집 완료 (118) · 빛/어둠 태생 5성 기대 (99) · 소환이 재미있음 (63) · 수집가 (52) · 신규 몬스터 소환 (34) · 외 10개</td></tr>
+                <tr><td class="kw-cat">게임성 및 비주얼</td><td class="kw-list">재미있음 (175) · 쾌감/타격감 (19) · 몬스터 매력 (16) · 신선함 (9) · 콜라보 기대 (9) · 다양성 (9) · 외 6개</td></tr>
+                <tr><td class="kw-cat">전략 및 전투</td><td class="kw-list">실시간 대전/RTA (81) · 도전 정신 (42) · PVE 선호 (27) · 점령전 (18) · 전략·메타 (18) · 실시간 대전 재미 (16) · 외 17개</td></tr>
+                <tr><td class="kw-cat">보상 및 파밍</td><td class="kw-list">보상 수령 (45) · 룬 파밍 (36) · 고품질 룬 (21) · 리소스 획득 (11) · 클리어 기록 갱신 (6) · 외 7개</td></tr>
+                <tr><td class="kw-cat">편의성 및 습관</td><td class="kw-list">시간 절약 (28) · 게임 일상화 (18) · 단순·빠름 (17) · 습관 형성 (16) · 방치·자동 사냥 (14) · 외 4개</td></tr>
+                <tr><td class="kw-cat">캐릭터 육성·강화</td><td class="kw-list">육성 성취감 (51) · 강해짐 (15) · 레벨업 (8) · 성과 축적 (6) · 외 6개</td></tr>
+                <tr><td class="kw-cat">소셜·커뮤니티</td><td class="kw-list">소셜·채팅 (18) · 길드전 소통 (14) · 길드 소통 (8) · 상호작용 (7) · 외 6개</td></tr>
+                <tr><td class="kw-cat">운영·시스템</td><td class="kw-list">후반 콘텐츠 부족 (10) · 미완성 진도 (8) · 스킬 밸런스 (6) · 열정 소모 (5) · 막막함 (4) · 외 6개</td></tr>
+              </tbody>
+            </table>
+
+            <table class="quotes-table">
+              <thead><tr><th>유형</th><th>대표 응답</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td class="qt-cat"><span class="qt-cat-chip">수집·소환</span></td>
+                  <td class="qt-quote">
+                    <p class="qt-translation">뽑기는 재밌지만 빛/암 수집은 너무 힘듦</p>
+                    <p class="qt-original">抽卡有趣，光暗太難收集了</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="qt-cat"><span class="qt-cat-chip">전략·전투</span></td>
+                  <td class="qt-quote">
+                    <p class="qt-translation">RTA를 위한 룬 파밍 및 육성</p>
+                    <p class="qt-original">RTA好玩，打副本都是為了RTA</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="qt-cat"><span class="qt-cat-chip">편의성·습관</span></td>
+                  <td class="qt-quote">
+                    <p class="qt-translation">습관이 되어 편하게 누적 보상</p>
+                    <p class="qt-original">玩久了就變成習慣 輕鬆玩也能累積進度</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="qt-cat"><span class="qt-cat-chip">소셜·길드</span></td>
+                  <td class="qt-quote">
+                    <p class="qt-translation">길드원과 함께하는 길드전이 좋음</p>
+                    <p class="qt-original">跟公會的人大家一起打公會戰感覺很不錯</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="qt-cat"><span class="qt-cat-chip">운영·피로</span></td>
+                  <td class="qt-quote">
+                    <p class="qt-translation">계륵 같은 상황 — 무미건조하나 버리기엔 아까움</p>
+                    <p class="qt-original">食之無味 棄之可惜</p>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </article>
+
+          <!-- Q15 -->
+          <article class="q-block" id="q15">
+            <div class="q-head">
+              <span class="q-num">Q15</span>
+              <span class="q-meta">유형: <code>multi</code> · 총 응답: 5,547 (중복 포함)</span>
+            </div>
+            <h3 class="q-title">TOMORROW 업데이트 내용 중 만족하시는 부분을 모두 선택해 주세요.</h3>
+
+            <div class="insight">
+              <div class="insight-label">Insight</div>
+              <ul>
+                <li><strong>'에밀리아의 행운(28.1%)'과 '탐색 전투(24.9%)'</strong>가 압도적 선택을 받으며, 유저들이 보상 효율성 증대와 편의 중심 업데이트에 가장 민감하게 반응</li>
+                <li><strong>'차원 홀 개편', '신규 소환사 전용 소환', 'PvP 보상 상향'</strong> 등 다각적 시스템 개선이 고르게 선택되어 게임 내 경제·경쟁 시스템 전반에 걸친 만족도 형성</li>
+                <li>전반적인 긍정적 기류 속에서도 업데이트의 복잡함이나 피로감을 호소하는 소수 의견 존재 — <strong>향후 콘텐츠 양 조절과 직관성 확보</strong>가 중요한 과제</li>
+              </ul>
+            </div>
+
+            <div class="bars">
+              <div class="bar-row"><div class="bar-label">에밀리아의 행운</div><div class="bar-track"><i style="width:28.1%"></i></div><div class="bar-pct">28.1<i>%</i><span class="bar-cnt">1,558건</span></div></div>
+              <div class="bar-row"><div class="bar-label">탐색 전투</div><div class="bar-track"><i style="width:24.9%"></i></div><div class="bar-pct">24.9<i>%</i><span class="bar-cnt">1,378건</span></div></div>
+              <div class="bar-row"><div class="bar-label">신규 소환사 전용 소환</div><div class="bar-track"><i style="width:11.3%"></i></div><div class="bar-pct">11.3<i>%</i><span class="bar-cnt">628건</span></div></div>
+              <div class="bar-row"><div class="bar-label">차원 홀 개편</div><div class="bar-track"><i style="width:10.5%"></i></div><div class="bar-pct">10.5<i>%</i><span class="bar-cnt">582건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">PvP 보상 상향</div><div class="bar-track"><i style="width:8.5%"></i></div><div class="bar-pct">8.5<i>%</i><span class="bar-cnt">472건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">신규 아이템</div><div class="bar-track"><i style="width:7.4%"></i></div><div class="bar-pct">7.4<i>%</i><span class="bar-cnt">410건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">혼돈의 신전</div><div class="bar-track"><i style="width:5.4%"></i></div><div class="bar-pct">5.4<i>%</i><span class="bar-cnt">299건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">선택하지 않음</div><div class="bar-track"><i style="width:3.5%"></i></div><div class="bar-pct">3.5<i>%</i><span class="bar-cnt">194건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">기타 불만 의견</div><div class="bar-track"><i style="width:0.5%"></i></div><div class="bar-pct">0.5<i>%</i><span class="bar-cnt">26건</span></div></div>
+            </div>
+
+            <table class="kw-table">
+              <caption>카테고리별 주요 키워드</caption>
+              <thead><tr><th>카테고리</th><th>주요 키워드</th></tr></thead>
+              <tbody>
+                <tr><td class="kw-cat">에밀리아의 행운</td><td class="kw-list">艾美莉亞的幸運 — 신규 캐릭터 에밀리아 출시 만족도</td></tr>
+                <tr><td class="kw-cat">탐색 전투</td><td class="kw-list">探索戰鬥 (1,376) · 掛機/방치 (1) · 能離線戰鬥/오프라인 전투 (1)</td></tr>
+                <tr><td class="kw-cat">신규 소환사 전용 소환</td><td class="kw-list">全新召喚師專屬召喚 — 신규 유입 유저 지원 소환</td></tr>
+                <tr><td class="kw-cat">차원 홀 개편</td><td class="kw-list">次元黑洞改版 — 차원 홀 콘텐츠 리뉴얼</td></tr>
+                <tr><td class="kw-cat">PvP 보상 상향</td><td class="kw-list">PvP獎勵提升 — PvP 보상 인상</td></tr>
+                <tr><td class="kw-cat">신규 아이템</td><td class="kw-list">全新道具(製煉石/魔力碎片) — 연마석·마력 보석</td></tr>
+                <tr><td class="kw-cat">혼돈의 신전</td><td class="kw-list">混沌神殿 — 혼돈의 신전 콘텐츠</td></tr>
+                <tr><td class="kw-cat">선택하지 않음</td><td class="kw-list">不選擇 (193) · 선택 사항 없음 (1)</td></tr>
+                <tr><td class="kw-cat">기타 불만 의견</td><td class="kw-list">만족 없음 (11) · 게임 경험 불만족 (3) · 업데이트 인지 부족 (2) · 2차 각성 개선 (1) · 외 7개</td></tr>
+              </tbody>
+            </table>
+          </article>
+
+          <!-- Q15-1 -->
+          <article class="q-block" id="q15-1">
+            <div class="q-head">
+              <span class="q-num">Q15-1</span>
+              <span class="q-meta">유형: <code>free</code> · 응답 수: 980</span>
+            </div>
+            <h3 class="q-title">위와 같이 답변해주신 이유나 개선이 필요하다고 느낀 부분이 있다면 말씀해 주세요.</h3>
+
+            <div class="insight">
+              <div class="insight-label">Insight</div>
+              <ul>
+                <li><strong>탐색 전투와 에밀리아의 행운</strong>은 플레이 시간을 획기적으로 줄이고 고품질 룬 획득 기회를 넓혀 편의성 측면에서 매우 긍정적 평가</li>
+                <li>그러나 <strong>태생 5성·빛/어둠 속성의 저조한 소환 확률, 폭주 룬의 불공정한 발동 확률, 소환 천장 부재</strong> 등에 대한 개선 요구와 불만이 지속</li>
+                <li><strong>탐색 전투의 차원홀 확대 적용</strong>을 원하는 목소리가 크며, 특정 캐릭터 의존도가 높은 혼돈의 신전 난이도 조절과 보상 현실화가 주요 과제</li>
+              </ul>
+            </div>
+
+            <div class="bars">
+              <div class="bar-row"><div class="bar-label">편의성·시간 절약</div><div class="bar-track"><i style="width:22.9%"></i></div><div class="bar-pct">22.9<i>%</i><span class="bar-cnt">224건</span></div></div>
+              <div class="bar-row"><div class="bar-label">소환·캐릭터 성장</div><div class="bar-track"><i style="width:19.1%"></i></div><div class="bar-pct">19.1<i>%</i><span class="bar-cnt">187건</span></div></div>
+              <div class="bar-row"><div class="bar-label">장비 및 재화</div><div class="bar-track"><i style="width:17.1%"></i></div><div class="bar-pct">17.1<i>%</i><span class="bar-cnt">168건</span></div></div>
+              <div class="bar-row"><div class="bar-label">콘텐츠·시스템 조정</div><div class="bar-track"><i style="width:17.1%"></i></div><div class="bar-pct">17.1<i>%</i><span class="bar-cnt">168건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">긍정적 평가</div><div class="bar-track"><i style="width:15.2%"></i></div><div class="bar-pct">15.2<i>%</i><span class="bar-cnt">149건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">운영·유저 서비스</div><div class="bar-track"><i style="width:8.6%"></i></div><div class="bar-pct">8.6<i>%</i><span class="bar-cnt">84건</span></div></div>
+            </div>
+
+            <table class="kw-table">
+              <caption>카테고리별 주요 키워드</caption>
+              <thead><tr><th>카테고리</th><th>주요 키워드</th></tr></thead>
+              <tbody>
+                <tr><td class="kw-cat">편의성·시간 절약</td><td class="kw-list">오프라인 방치 편의성 (102) · 게임 시간 절약 (70) · 숙제 피로도 감소 (22) · UI 인터페이스 최적화 (14) · 외 5개</td></tr>
+                <tr><td class="kw-cat">소환·캐릭터 성장</td><td class="kw-list">빛/어둠 소환 확률 증가 (87) · 태생 5성 소환 확률 (51) · 특정 캐릭터 확률 (15) · 몬스터 스킬 밸런스 (11) · 외 5개</td></tr>
+                <tr><td class="kw-cat">장비 및 재화</td><td class="kw-list">룬 강화 성공률 (70) · 룬 필터링 최적화 (32) · 에너지 공급 부족 (26) · 마나석 획득 부족 (13) · 외 4개</td></tr>
+                <tr><td class="kw-cat">콘텐츠·시스템 조정</td><td class="kw-list">차원 탐색 요구 (50) · 행운 수치 탐색 적용 (39) · 혼돈의 신전 부담 완화 (20) · 아레나 보상 최적화 (18) · 외 6개</td></tr>
+                <tr><td class="kw-cat">긍정적 평가</td><td class="kw-list">正面評價 — 긍정적 평가 (149)</td></tr>
+                <tr><td class="kw-cat">운영·유저 서비스</td><td class="kw-list">초보자 성장 지원 (24) · 기존 유저 권익 보호 (11) · 게임 리텐션 우려 (10) · 배터리 보호 (9) · 외 12개</td></tr>
+              </tbody>
+            </table>
+
+            <table class="quotes-table">
+              <thead><tr><th>유형</th><th>대표 응답</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td class="qt-cat"><span class="qt-cat-chip">편의성 호평</span></td>
+                  <td class="qt-quote">
+                    <p class="qt-translation">오프라인 사냥 추가로 매우 편리함</p>
+                    <p class="qt-original">終於可以離線掛機了，非常方便也非常開心！</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="qt-cat"><span class="qt-cat-chip">소환 개선 요구</span></td>
+                  <td class="qt-quote">
+                    <p class="qt-translation">빛/암 속성 확률 상향 및 천장 도입</p>
+                    <p class="qt-original">光暗超級難抽，機率建議調高或是保底</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="qt-cat"><span class="qt-cat-chip">장비·재화</span></td>
+                  <td class="qt-quote">
+                    <p class="qt-translation">에너지 지급량 부족</p>
+                    <p class="qt-original">希望可以送更多的能量，已經不夠用了</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="qt-cat"><span class="qt-cat-chip">콘텐츠 확장</span></td>
+                  <td class="qt-quote">
+                    <p class="qt-translation">탐색 모드 효율 좋음, 차원 던전 추가 요망</p>
+                    <p class="qt-original">探索好用 希望次元也可以使用</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="qt-cat"><span class="qt-cat-chip">운영 의견</span></td>
+                  <td class="qt-quote">
+                    <p class="qt-translation">게임은 편해졌으나 잔존율 하락 우려</p>
+                    <p class="qt-original">遊戲變輕鬆沒錯，但遊戲黏著度會下降很多很多</p>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </article>
+
+          <!-- Q16 -->
+          <article class="q-block" id="q16">
+            <div class="q-head">
+              <span class="q-num">Q16</span>
+              <span class="q-meta">유형: <code>free</code> · 응답 수: 391</span>
+            </div>
+            <h3 class="q-title">이번 TOMORROW 업데이트에 대해 전체적으로 느끼신 점이나 의견이 있으시다면 자유롭게 말씀해 주세요.</h3>
+
+            <div class="insight">
+              <div class="insight-label">Insight</div>
+              <ul>
+                <li><strong>오프라인 방치형 시스템(탐험 전투) 도입</strong>이 게임의 피로도를 획기적으로 낮추고 편의성을 크게 개선했다는 점에서 압도적인 긍정적 평가</li>
+                <li>파밍 효율 상승에 따라 마나석·수정 등 자원 소모 속도 가속화 — <strong>재화 수급처 확대·룬 인벤토리 공간 추가 확장·관리 기능 고도화</strong>에 대한 목소리가 높음</li>
+                <li>시스템적 혁신은 성공적이나 <strong>빛/어둠 속성魔靈의 낮은 소환 확률과 혼돈의 신전 등 신규 콘텐츠의 높은 진입장벽·특정 캐릭터 의존도</strong>는 여전히 해결해야 할 유저 불만</li>
+              </ul>
+            </div>
+
+            <div class="bars">
+              <div class="bar-row"><div class="bar-label">편의성·시간 절약</div><div class="bar-track"><i style="width:30.2%"></i></div><div class="bar-pct">30.2<i>%</i><span class="bar-cnt">118건</span></div></div>
+              <div class="bar-row"><div class="bar-label">소환 및 보상</div><div class="bar-track"><i style="width:24.8%"></i></div><div class="bar-pct">24.8<i>%</i><span class="bar-cnt">97건</span></div></div>
+              <div class="bar-row"><div class="bar-label">콘텐츠·업데이트 만족도</div><div class="bar-track"><i style="width:13.3%"></i></div><div class="bar-pct">13.3<i>%</i><span class="bar-cnt">52건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">게임 서비스·환경</div><div class="bar-track"><i style="width:10.7%"></i></div><div class="bar-pct">10.7<i>%</i><span class="bar-cnt">42건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">시스템 및 UI</div><div class="bar-track"><i style="width:9.7%"></i></div><div class="bar-pct">9.7<i>%</i><span class="bar-cnt">38건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">밸런스</div><div class="bar-track"><i style="width:7.4%"></i></div><div class="bar-pct">7.4<i>%</i><span class="bar-cnt">29건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">과금 및 재화</div><div class="bar-track"><i style="width:3.8%"></i></div><div class="bar-pct">3.8<i>%</i><span class="bar-cnt">15건</span></div></div>
+            </div>
+
+            <table class="kw-table">
+              <caption>카테고리별 주요 키워드</caption>
+              <thead><tr><th>카테고리</th><th>주요 키워드</th></tr></thead>
+              <tbody>
+                <tr><td class="kw-cat">편의성·시간 절약</td><td class="kw-list">오프라인 방치 호평 (34) · 시간 절약 (33) · 숙제 부담 감소 (17) · 숙제 부담 경감 (16) · 차원 홀 탐색 포함 (10) · 외 2개</td></tr>
+                <tr><td class="kw-cat">소환 및 보상</td><td class="kw-list">빛/어둠 태생 5성 갈망 (87) · 보상 부족 (7) · 빛/어둠 천장 기대 (3)</td></tr>
+                <tr><td class="kw-cat">콘텐츠·업데이트 만족도</td><td class="kw-list">혼돈의 신전 부정 평가 (20) · 업데이트 체감 부족 (15) · 놀라운 점 부족 (10) · PVE 콘텐츠 지루함 (5) · 외 1개</td></tr>
+                <tr><td class="kw-cat">게임 서비스·환경</td><td class="kw-list">몰입도 하락 (10) · 유저 격차 확대 (8) · 신규 아이템 획득 어려움 (6) · 점령전 부담 (6) · 외 5개</td></tr>
+                <tr><td class="kw-cat">시스템 및 UI</td><td class="kw-list">행운 에너지 부족 (11) · 창고 상한 상향 (11) · 에너지 회복 (6) · UI 전환 번거로움 (4) · 외 3개</td></tr>
+                <tr><td class="kw-cat">밸런스</td><td class="kw-list">캐릭터 밸런스 부족 (11) · 스킬 패치 불만 (7) · 폭주 발동률 하향 (7) · 아이템 밸런스 우려 (4)</td></tr>
+                <tr><td class="kw-cat">과금 및 재화</td><td class="kw-list">패키지 과다·고가 (9) · 마나석 부족 (4) · 패스 과다 (2)</td></tr>
+              </tbody>
+            </table>
+
+            <table class="quotes-table">
+              <thead><tr><th>유형</th><th>대표 응답</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td class="qt-cat"><span class="qt-cat-chip">편의성 호평</span></td>
+                  <td class="qt-quote">
+                    <p class="qt-translation">오프라인 자동사냥 매우 만족</p>
+                    <p class="qt-original">離線掛機非常非常棒！</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="qt-cat"><span class="qt-cat-chip">소환 불만</span></td>
+                  <td class="qt-quote">
+                    <p class="qt-translation">10년째 미획득, 빛/암 태5성 보완 필요</p>
+                    <p class="qt-original">需要光暗原五 玩十年沒抽到</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="qt-cat"><span class="qt-cat-chip">콘텐츠 평가</span></td>
+                  <td class="qt-quote">
+                    <p class="qt-translation">대규모 업데이트인데 이벤트가 없어 지루함</p>
+                    <p class="qt-original">大改版結果啥活動都沒有，完全沒有驚喜感，唯獨探索戰鬥不錯，但沒有活動+新增探索戰鬥，讓玩家沒動力進入遊戲</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="qt-cat"><span class="qt-cat-chip">밸런스</span></td>
+                  <td class="qt-quote">
+                    <p class="qt-translation">밸런스 패치 부실, 빛암 5성 경쟁력 부족</p>
+                    <p class="qt-original">技改太爛，三屬不nerf，光暗原五像光舞女已經被三屬嚴重競爭缺乏優勢</p>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </article>
+
+          <!-- Q17 -->
+          <article class="q-block" id="q17">
+            <div class="q-head">
+              <span class="q-num">Q17</span>
+              <span class="q-meta">유형: <code>free</code> · 응답 수: 996</span>
+            </div>
+            <h3 class="q-title">앞으로 게임 내에 추가되거나 업데이트 되었으면 하는 내용이 있다면 말씀해 주세요.</h3>
+
+            <div class="insight">
+              <div class="insight-label">Insight</div>
+              <ul>
+                <li>빛/어둠 속성 태생 5성 소환의 극악한 확률에 대한 피로도가 한계 — <strong>천장 시스템 도입과 획득 경로 다양화 등 실질적인 접근성 개선</strong> 요구가 가장 지배적</li>
+                <li>대량 각성·진화 기능, 시험의 탑 자동 진행, 전투 AI 스킬 우선순위 설정 등 <strong>반복 플레이 시간 단축 편의성</strong> 강화 요구가 지속</li>
+                <li>폭주 룬 확률 불균형과 주력 캐릭터 편중 해결을 위한 <strong>과감한 밸런스 조정과 2차 각성·콜라보 가속화</strong> 기대</li>
+              </ul>
+            </div>
+
+            <div class="bars">
+              <div class="bar-row"><div class="bar-label">광암·소환 개선</div><div class="bar-track"><i style="width:26.7%"></i></div><div class="bar-pct">26.7<i>%</i><span class="bar-cnt">266건</span></div></div>
+              <div class="bar-row"><div class="bar-label">마령·밸런스 조정</div><div class="bar-track"><i style="width:14.6%"></i></div><div class="bar-pct">14.6<i>%</i><span class="bar-cnt">145건</span></div></div>
+              <div class="bar-row"><div class="bar-label">편의성·UX</div><div class="bar-track"><i style="width:10.7%"></i></div><div class="bar-pct">10.7<i>%</i><span class="bar-cnt">107건</span></div></div>
+              <div class="bar-row"><div class="bar-label">콘텐츠·시스템</div><div class="bar-track"><i style="width:10.6%"></i></div><div class="bar-pct">10.6<i>%</i><span class="bar-cnt">106건</span></div></div>
+              <div class="bar-row"><div class="bar-label">콜라보레이션</div><div class="bar-track"><i style="width:10.3%"></i></div><div class="bar-pct">10.3<i>%</i><span class="bar-cnt">103건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">룬·장비 시스템</div><div class="bar-track"><i style="width:6.7%"></i></div><div class="bar-pct">6.7<i>%</i><span class="bar-cnt">67건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">PVP·길드 콘텐츠</div><div class="bar-track"><i style="width:6.1%"></i></div><div class="bar-pct">6.1<i>%</i><span class="bar-cnt">61건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">보상·이벤트</div><div class="bar-track"><i style="width:5.2%"></i></div><div class="bar-pct">5.2<i>%</i><span class="bar-cnt">52건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">확률·전투 메커니즘</div><div class="bar-track"><i style="width:3.9%"></i></div><div class="bar-pct">3.9<i>%</i><span class="bar-cnt">39건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">외형·유료화</div><div class="bar-track"><i style="width:2.5%"></i></div><div class="bar-pct">2.5<i>%</i><span class="bar-cnt">25건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">초보자·성장 지원</div><div class="bar-track"><i style="width:1.4%"></i></div><div class="bar-pct">1.4<i>%</i><span class="bar-cnt">14건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">기타</div><div class="bar-track"><i style="width:1.1%"></i></div><div class="bar-pct">1.1<i>%</i><span class="bar-cnt">11건</span></div></div>
+            </div>
+
+            <table class="kw-table">
+              <caption>카테고리별 주요 키워드</caption>
+              <thead><tr><th>카테고리</th><th>주요 키워드</th></tr></thead>
+              <tbody>
+                <tr><td class="kw-cat">광암·소환 개선</td><td class="kw-list">빛/어둠 5성 확률 (88) · 소환 확률 상향 (56) · 빛/어둠 천장 (19) · 태생 5성 확률 (18) · 빛/어둠 선택 (14) · 외 25개</td></tr>
+                <tr><td class="kw-cat">마령·밸런스 조정</td><td class="kw-list">2차 각성 (33) · 신규 마령 (26) · 캐릭터 밸런스 (26) · 약세 광암 상향 (11) · 스킬 개편 강도 (7) · 외 22개</td></tr>
+                <tr><td class="kw-cat">편의성·UX</td><td class="kw-list">편의성 향상 (16) · 일괄 각성 (14) · 마령 일괄 조합 (8) · 오프라인 방치 (8) · 탐색·연속 전투 (8) · 외 18개</td></tr>
+                <tr><td class="kw-cat">콘텐츠·시스템</td><td class="kw-list">시험의 탑 원클릭 자동 (20) · 고난도 PVE (10) · 시나리오 확장 (10) · PVE 재미 향상 (7) · 외 20개</td></tr>
+                <tr><td class="kw-cat">콜라보레이션</td><td class="kw-list">콜라보 추가 (77) · 기존 콜라보 복각 (4) · 헌터x헌터 (4) · 콜라보 다양화 (3) · 외 11개</td></tr>
+                <tr><td class="kw-cat">룬·장비 시스템</td><td class="kw-list">룬 슬롯 확장 (11) · 강화 룬 필터링 판매 (6) · 신규 룬 세트 (6) · 룬·아티팩트 필터링 (5) · 외 18개</td></tr>
+                <tr><td class="kw-cat">PVP·길드 콘텐츠</td><td class="kw-list">점령전 리뉴얼 (9) · 아레나 NPC 소탕 (7) · PVP 다양화 (6) · 길드원 상호작용 (5) · 외 19개</td></tr>
+                <tr><td class="kw-cat">보상·이벤트</td><td class="kw-list">보상 증가 (20) · 이벤트 추가 (10) · 크리스탈·주문서 추가 (4) · 무료 에너지 (4) · 외 7개</td></tr>
+                <tr><td class="kw-cat">확률·전투 메커니즘</td><td class="kw-list">폭주 확률 하향 (16) · 폭주 밸런스 메커니즘 (14) · 폭주 메커니즘 수정 (5) · 무작위성 감소 (4)</td></tr>
+                <tr><td class="kw-cat">외형·유료화</td><td class="kw-list">형상변환·스킨 (6) · 형상변환석 획득 (5) · 변형 코스튬 (4) · 패키지 노출 감소 (4) · 외 4개</td></tr>
+                <tr><td class="kw-cat">초보자·성장 지원</td><td class="kw-list">초보자 친화 시스템 (7) · 초보자 공략 (3) · 풍부한 공략 (3) · 신입 아레나 보상 (1)</td></tr>
+                <tr><td class="kw-cat">기타</td><td class="kw-list">유저 의견 청취 (3) · 지역명 수정 (2) · 유저 소통 강화 (1) · 외 5개</td></tr>
+              </tbody>
+            </table>
+
+            <table class="quotes-table">
+              <thead><tr><th>유형</th><th>대표 응답</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td class="qt-cat"><span class="qt-cat-chip">광암 소환</span></td>
+                  <td class="qt-quote">
+                    <p class="qt-translation">소환 천장 도입 필요 — 수백 번 뽑아도 없음</p>
+                    <p class="qt-original">召喚要保底阿 幾百抽都沒貨</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="qt-cat"><span class="qt-cat-chip">밸런스</span></td>
+                  <td class="qt-quote">
+                    <p class="qt-translation">비주류 빛/암 5성 상향</p>
+                    <p class="qt-original">光暗原五少上場的要改強</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="qt-cat"><span class="qt-cat-chip">편의성·자동화</span></td>
+                  <td class="qt-quote">
+                    <p class="qt-translation">시험의 탑 자동 등반 기능</p>
+                    <p class="qt-original">ㄧ鍵自動爬塔</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="qt-cat"><span class="qt-cat-chip">콜라보</span></td>
+                  <td class="qt-quote">
+                    <p class="qt-translation">헌터x헌터 콜라보 희망</p>
+                    <p class="qt-original">希望能聯名獵人系列</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="qt-cat"><span class="qt-cat-chip">콘텐츠 확장</span></td>
+                  <td class="qt-quote">
+                    <p class="qt-translation">스토리 확장 및 개별 몬스터 서사</p>
+                    <p class="qt-original">劇情可以拓展一些，或者開發出個體魔靈的劇情</p>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </article>
+
+          <!-- Q18 -->
+          <article class="q-block" id="q18">
+            <div class="q-head">
+              <span class="q-num">Q18</span>
+              <span class="q-meta">유형: <code>free</code> · 응답 수: 1,788</span>
+            </div>
+            <h3 class="q-title">서머너즈 워와 콜라보를 가장 원하는 장르나 IP가 있다면 말씀해 주세요.</h3>
+
+            <div class="insight">
+              <div class="insight-label">Insight</div>
+              <ul>
+                <li><strong>드래곤볼·원피스·나루토·헌터X헌터</strong> 등 전 세계적인 팬덤을 보유한 일본 소년 점프 계열의 클래식 만화 IP가 가장 압도적인 선호도</li>
+                <li><strong>장송의 프리렌·나 혼자만 레벨업</strong>과 같은 최신 인기 애니메이션 및 웹툰 IP와의 협업으로 게임 신선도를 높여달라는 요청이 상당수</li>
+                <li>귀여운 스타일의 <strong>치이카와·산리오</strong>부터 <strong>포켓몬·에반게리온</strong> 등 장르적 확장을 원하는 목소리와 함께, 과도한 콜라보보다는 <strong>기존 캐릭터의 가치를 높여달라는 신중론</strong>도 공존</li>
+              </ul>
+            </div>
+
+            <div class="bars">
+              <div class="bar-row"><div class="bar-label">드래곤볼</div><div class="bar-track"><i style="width:12.9%"></i></div><div class="bar-pct">12.9<i>%</i><span class="bar-cnt">230건</span></div></div>
+              <div class="bar-row"><div class="bar-label">원피스</div><div class="bar-track"><i style="width:10.8%"></i></div><div class="bar-pct">10.8<i>%</i><span class="bar-cnt">193건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">없음</div><div class="bar-track"><i style="width:8.4%"></i></div><div class="bar-pct">8.4<i>%</i><span class="bar-cnt">150건</span></div></div>
+              <div class="bar-row"><div class="bar-label">나루토</div><div class="bar-track"><i style="width:7.0%"></i></div><div class="bar-pct">7.0<i>%</i><span class="bar-cnt">126건</span></div></div>
+              <div class="bar-row"><div class="bar-label">헌터X헌터</div><div class="bar-track"><i style="width:4.9%"></i></div><div class="bar-pct">4.9<i>%</i><span class="bar-cnt">87건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">블리치·킹오파</div><div class="bar-track"><i style="width:4.6%"></i></div><div class="bar-pct">4.6<i>%</i><span class="bar-cnt">82건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">유유백서·건담</div><div class="bar-track"><i style="width:3.8%"></i></div><div class="bar-pct">3.8<i>%</i><span class="bar-cnt">68건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">일본 애니 일반</div><div class="bar-track"><i style="width:3.0%"></i></div><div class="bar-pct">3.0<i>%</i><span class="bar-cnt">54건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">포켓몬</div><div class="bar-track"><i style="width:2.9%"></i></div><div class="bar-pct">2.9<i>%</i><span class="bar-cnt">51건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">장송의 프리렌</div><div class="bar-track"><i style="width:2.1%"></i></div><div class="bar-pct">2.1<i>%</i><span class="bar-cnt">38건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">나의 히어로 아카데미아</div><div class="bar-track"><i style="width:2.1%"></i></div><div class="bar-pct">2.1<i>%</i><span class="bar-cnt">37건</span></div></div>
+              <div class="bar-row dim"><div class="bar-label">나 혼자만 레벨업</div><div class="bar-track"><i style="width:2.0%"></i></div><div class="bar-pct">2.0<i>%</i><span class="bar-cnt">35건</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">원펀맨</div><div class="bar-track"><i style="width:1.7%"></i></div><div class="bar-pct">1.7<i>%</i><span class="bar-cnt">31건</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">전생슬라임</div><div class="bar-track"><i style="width:1.7%"></i></div><div class="bar-pct">1.7<i>%</i><span class="bar-cnt">30건</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">디지몬</div><div class="bar-track"><i style="width:1.6%"></i></div><div class="bar-pct">1.6<i>%</i><span class="bar-cnt">28건</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">진격의 거인</div><div class="bar-track"><i style="width:1.5%"></i></div><div class="bar-pct">1.5<i>%</i><span class="bar-cnt">26건</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">귀멸의 칼날</div><div class="bar-track"><i style="width:1.1%"></i></div><div class="bar-pct">1.1<i>%</i><span class="bar-cnt">20건</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">체인소맨·SAO</div><div class="bar-track"><i style="width:2.0%"></i></div><div class="bar-pct">2.0<i>%</i><span class="bar-cnt">각 18건</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">JOJO·무관/다좋음</div><div class="bar-track"><i style="width:1.8%"></i></div><div class="bar-pct">1.8<i>%</i><span class="bar-cnt">각 16건</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">유희왕</div><div class="bar-track"><i style="width:0.8%"></i></div><div class="bar-pct">0.8<i>%</i><span class="bar-cnt">15건</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">괴수8호</div><div class="bar-track"><i style="width:0.8%"></i></div><div class="bar-pct">0.8<i>%</i><span class="bar-cnt">14건</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">스파이 패밀리</div><div class="bar-track"><i style="width:0.7%"></i></div><div class="bar-pct">0.7<i>%</i><span class="bar-cnt">13건</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">강철연금술사·FF·포대희</div><div class="bar-track"><i style="width:1.8%"></i></div><div class="bar-pct">1.8<i>%</i><span class="bar-cnt">각 11건</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">몬헌·고질라·에반게리온·마블</div><div class="bar-track"><i style="width:2.2%"></i></div><div class="bar-pct">2.2<i>%</i><span class="bar-cnt">각 10건</span></div></div>
+              <div class="bar-row dim is-more" hidden><div class="bar-label">기타 75개 IP</div><div class="bar-track"><i style="width:14.0%"></i></div><div class="bar-pct">14.0<i>%</i><span class="bar-cnt">각 1~9건</span></div></div>
+            </div>
+
+            <div class="expand-wrap">
+              <button type="button" class="expand-btn"
+                data-expand-label="나머지 92개 IP 더보기"
+                data-collapse-label="접기">나머지 92개 IP 더보기</button>
+            </div>
+
+            <table class="kw-table">
+              <caption>카테고리별 주요 키워드</caption>
+              <thead><tr><th>카테고리</th><th>주요 키워드</th></tr></thead>
+              <tbody>
+                <tr><td class="kw-cat">드래곤볼</td><td class="kw-list">七龍珠 (230)</td></tr>
+                <tr><td class="kw-cat">원피스</td><td class="kw-list">航海王/항해왕 (163) · 海賊王/해적왕 (30)</td></tr>
+                <tr><td class="kw-cat">없음</td><td class="kw-list">無 (140) · 沒有 (3) · 沒 (2) · 無想法/無意見 (3) · 외 2개</td></tr>
+                <tr><td class="kw-cat">나루토</td><td class="kw-list">火影忍者 (126)</td></tr>
+                <tr><td class="kw-cat">헌터X헌터</td><td class="kw-list">獵人 (87)</td></tr>
+                <tr><td class="kw-cat">블리치·킹오파</td><td class="kw-list">死神/블리치 (41) · 拳皇/킹 오브 파이터즈 (40) · King of fighters (1)</td></tr>
+                <tr><td class="kw-cat">유유백서·건담</td><td class="kw-list">幽遊白書 (34) · 鋼彈/건담 (32) · 鋼彈W (2)</td></tr>
+                <tr><td class="kw-cat">일본 애니 일반</td><td class="kw-list">日式動漫 (51) · JUMP系漫畫 (1) · 兒時卡通 (1) · 美式動畫 (1)</td></tr>
+                <tr><td class="kw-cat">포켓몬</td><td class="kw-list">寶可夢 (49) · Pokémon Go (2)</td></tr>
+                <tr><td class="kw-cat">장송의 프리렌</td><td class="kw-list">葬送的芙莉蓮 (38)</td></tr>
+                <tr><td class="kw-cat">나의 히어로 아카데미아</td><td class="kw-list">我的英雄學院 (37)</td></tr>
+                <tr><td class="kw-cat">나 혼자만 레벨업</td><td class="kw-list">我獨自升級 (35)</td></tr>
+                <tr class="kw-more" hidden><td class="kw-cat">원펀맨</td><td class="kw-list">一拳超人 (31)</td></tr>
+                <tr class="kw-more" hidden><td class="kw-cat">전생슬라임</td><td class="kw-list">史萊姆 (30)</td></tr>
+                <tr class="kw-more" hidden><td class="kw-cat">디지몬</td><td class="kw-list">數碼寶貝 (28)</td></tr>
+                <tr class="kw-more" hidden><td class="kw-cat">진격의 거인</td><td class="kw-list">進擊的巨人 (26)</td></tr>
+                <tr class="kw-more" hidden><td class="kw-cat">귀멸의 칼날</td><td class="kw-list">鬼滅之刃 (19) · 炎柱 (1)</td></tr>
+                <tr class="kw-more" hidden><td class="kw-cat">체인소맨·SAO</td><td class="kw-list">鏈鋸人 (18) · 刀劍神域 (18)</td></tr>
+                <tr class="kw-more" hidden><td class="kw-cat">JOJO·무관/다좋음</td><td class="kw-list">JOJO (16) · 都可以/都好/隨便 등 (16)</td></tr>
+                <tr class="kw-more" hidden><td class="kw-cat">유희왕</td><td class="kw-list">遊戲王 (15)</td></tr>
+                <tr class="kw-more" hidden><td class="kw-cat">괴수8호</td><td class="kw-list">怪獸8호 (14)</td></tr>
+                <tr class="kw-more" hidden><td class="kw-cat">스파이 패밀리</td><td class="kw-list">間諜家家酒 (13)</td></tr>
+                <tr class="kw-more" hidden><td class="kw-cat">강철연금술사·FF·포대희</td><td class="kw-list">鋼之鍊金術師 (11) · FF 시리즈 (11) · 霹靂布袋戲/布袋戲 (11)</td></tr>
+                <tr class="kw-more" hidden><td class="kw-cat">몬헌·고질라·에반게리온·마블</td><td class="kw-list">魔物獵人 (10) · 哥吉라 (10) · Eva (10) · 漫威/마블 (10)</td></tr>
+                <tr class="kw-more" hidden><td class="kw-cat">기타 75개 IP</td><td class="kw-list">도라에몽 (9) · 세일러문 (9) · 치이카와 (8) · 리그 오브 레전드 (8) · 스트리트 파이터 (7) · 단다단 (7) · 가정교사 히트맨 리본 (7) · 산리오 (7) · Re:제로 (6) · 페어리 테일 (6) · 데드 오어 얼라이브 (6) · Fate/Grand Order (6) · 록맨 (5) · 사카모토 데이즈 (5) · 카드캡터 사쿠라 (5) · 샤먼킹 (5) · 메이플스토리 (5) · 세인트 세이야 (5) · 오버로드 (5) · 이 멋진 세계에 축복을! (5) · 베르세르크 (4) · 원신 (4) · 파워퍼프걸 (4) · 하츠네 미쿠 (4) · 일곱 개의 대죄 (4) · 범인수선전 (4) · 울트라맨 (4) · 브라운 더스트 (4) · 슈퍼 마리오 (4) · 버그캣 카포 (4) · 버튜버 (4) · 기묘한 이야기 (3) · 바이오하자드 (3) · 삼국지 (3) · 스미코구라시 (3) · 무직전생 (3) · 헌원검 (3) · 슈퍼로봇대전 (3) · 소울 이터 (3) · 월드 오브 워크래프트 (3) · 노부나가 (3) · 7인의 왕자 (3) · 쥬라기 공원 (2) · 마동왕 그랑조트 (2) · 투라대륙 (2) · 터무니없는 스킬 이세계 방랑 밥 (2) · 스톤에이지 (2) · 투파창궁 (2) · 귀신동자 젠키 (2) · 마슐 (2) · 슬레이어즈 (2) · 블랙 클로버 (2) · 다이노탱 (2) · 신마지탑 (2) · 풍운 (2) · 검래 (2) · 닌자거북이 (2) · 월드 트리거 (2) · 데빌 메이 크라이 (2) · 반지의 제왕 (2) · 해리 포터 (2) · 스티치 (2) · 나타 (2) · 베베핀 (2) · 승리의 여신: 니케 (2) · 가면라이더 (2) · 니어 오토마타 (2) · 던전밥 (2) · 디즈니 (2) · 엘든 링 (2) · 크로스 게이트 (2) · 킹덤 (2) · 무관 아저씨 (2)</td></tr>
+              </tbody>
+            </table>
+
+            <table class="quotes-table">
+              <thead><tr><th>유형</th><th>대표 응답</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td class="qt-cat"><span class="qt-cat-chip">점프 클래식</span></td>
+                  <td class="qt-quote">
+                    <p class="qt-translation">드래곤볼 — 무조건 과금합니다</p>
+                    <p class="qt-original">七龍珠!!!!!肯定課爆!!</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="qt-cat"><span class="qt-cat-chip">최신 인기 IP</span></td>
+                  <td class="qt-quote">
+                    <p class="qt-translation">장송의 프리렌, 나 혼자만 레벨업, 스파이 패밀리도 좋을 듯</p>
+                    <p class="qt-original">葬送的芙莉蓮 我獨自升級 間諜家家酒 感覺也不錯 全職獵人</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="qt-cat"><span class="qt-cat-chip">번체권 현지</span></td>
+                  <td class="qt-quote">
+                    <p class="qt-translation">대만 포대희 캐릭터 추가, 진심으로 원함</p>
+                    <p class="qt-original">可增加台灣布袋戲角色，真心想要。</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="qt-cat"><span class="qt-cat-chip">기존 콜라보 복각</span></td>
+                  <td class="qt-quote">
+                    <p class="qt-translation">과거 콜라보 이벤트 복각 희망</p>
+                    <p class="qt-original">希望能復刻聯名活動</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="qt-cat"><span class="qt-cat-chip">신선한 IP</span></td>
+                  <td class="qt-quote">
+                    <p class="qt-translation">나 혼자만 레벨업</p>
+                    <p class="qt-original">我獨自升級</p>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </article>
+
+        </section>
+
+      </main>
+    </div>
+  </div>
+</div>
+
+<script>
+  // kw-table → 막대 아래 인라인 키워드로 변환
+  // 각 q-block에서:
+  //  1) kw-table의 (카테고리 → 키워드) 매핑 추출
+  //  2) bar-row 각각에 라벨과 매칭되는 키워드를 hidden div로 주입
+  //  3) bars 위에 "키워드 표시" 토글 버튼 추가
+  //  4) kw-table 제거
+  (function() {
+    document.querySelectorAll('.q-block').forEach(function(block) {
+      var kwTable = block.querySelector('table.kw-table');
+      var bars = block.querySelector('.bars');
+      if (!kwTable || !bars) return;
+      if (block.dataset.kwInlined === '1') return;
+
+      // 카테고리 → 키워드 HTML 맵
+      var kwMap = {};
+      kwTable.querySelectorAll('tbody tr').forEach(function(tr) {
+        var cat = tr.querySelector('.kw-cat');
+        var list = tr.querySelector('.kw-list');
+        if (cat && list) kwMap[cat.textContent.trim()] = list.innerHTML;
+      });
+
+      // 막대 행마다 키워드 div 주입 (라벨 매칭)
+      bars.querySelectorAll('.bar-row').forEach(function(row) {
+        var label = row.querySelector('.bar-label');
+        if (!label) return;
+        var key = label.textContent.trim();
+        var html = kwMap[key];
+        if (!html) return;
+        var kwDiv = document.createElement('div');
+        kwDiv.className = 'bar-keywords';
+        kwDiv.hidden = true;
+        kwDiv.innerHTML = html;
+        row.appendChild(kwDiv);
+      });
+
+      // 토글 버튼 — bars 위에 우측 정렬
+      var controls = document.createElement('div');
+      controls.className = 'bars-controls';
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'kw-toggle';
+      btn.setAttribute('aria-expanded', 'false');
+      btn.textContent = '키워드 표시 ▾';
+      btn.addEventListener('click', function() {
+        var expanded = btn.getAttribute('aria-expanded') === 'true';
+        var next = !expanded;
+        block.querySelectorAll('.bar-keywords').forEach(function(el) {
+          if (next) el.removeAttribute('hidden');
+          else el.setAttribute('hidden', '');
+        });
+        btn.setAttribute('aria-expanded', String(next));
+        btn.textContent = next ? '키워드 숨기기 ▴' : '키워드 표시 ▾';
+      });
+      controls.appendChild(btn);
+      bars.parentNode.insertBefore(controls, bars);
+
+      // 키워드 caption도 제거 (있으면)
+      kwTable.remove();
+      block.dataset.kwInlined = '1';
+    });
+  })();
+
+  // q-head 자동 변환: 기존 <q-head>[q-num + q-meta]</q-head><h3.q-title>...</h3> 구조를
+  // <q-head>[q-num + h3.q-title]</q-head><q-meta-row>[유형칩 + 응답수칩]</q-meta-row> 로 변환
+  (function() {
+    var typeMap = { single: '단일선택', multi: '다중선택', free: '주관식' };
+    document.querySelectorAll('.q-block').forEach(function(block) {
+      if (block.dataset.qHeadConverted === '1') return;
+      var head = block.querySelector('.q-head');
+      if (!head) return;
+      var oldMeta = head.querySelector('.q-meta');
+      var title = block.querySelector(':scope > h3.q-title');
+      if (!oldMeta || !title) return;
+
+      // 유형 추출 (single/multi/free → 한글 라벨)
+      var metaText = oldMeta.textContent;
+      var typeMatch = metaText.match(/(single|multi|free)/i);
+      var typeLabel = typeMatch ? typeMap[typeMatch[1].toLowerCase()] : '';
+
+      // 응답수 추출: "유형: X" 이후 첫 숫자 그룹
+      var rest = metaText.replace(/유형\s*:\s*\w+/, '').trim();
+      var countMatch = rest.match(/[\d,]+/);
+      var count = countMatch ? countMatch[0] : '';
+
+      // 응답수 앞 라벨 결정
+      var countLabel = '응답';
+      if (/총\s*응답/.test(rest)) countLabel = '총 응답';
+      else if (/카테고리화\s*응답/.test(rest)) countLabel = '카테고리화 응답';
+      else if (/응답\s*수/.test(rest)) countLabel = '응답';
+
+      // 응답률 보존 (예: "(응답률 62.5%)")
+      var rateMatch = rest.match(/\(응답률[^)]+\)/);
+      var rateNote = rateMatch ? ' ' + rateMatch[0] : '';
+
+      // 단위 (명/건 — 명이 기본)
+      var unit = '명';
+      if (/중복\s*포함/.test(rest)) unit = '건';
+
+      // 기존 메타 제거, 제목을 헤드 안으로
+      oldMeta.remove();
+      head.appendChild(title);
+
+      // 유형·응답수 칩을 헤드 안 (질문 옆) 에 직접 추가
+      if (typeLabel) {
+        var typeTag = document.createElement('span');
+        typeTag.className = 'q-tag q-tag-type';
+        typeTag.textContent = typeLabel;
+        head.appendChild(typeTag);
+      }
+      if (count) {
+        var countTag = document.createElement('span');
+        countTag.className = 'q-tag q-tag-count';
+        countTag.textContent = countLabel + ' ' + count + unit + rateNote;
+        head.appendChild(countTag);
+      }
+
+      block.dataset.qHeadConverted = '1';
+    });
+  })();
+
+  // 인라인 더보기: q-block 내부의 .bar-row, tr.kw-more 중 hidden인 것들을 펼치고 접음
+  (function() {
+    document.querySelectorAll('.expand-btn').forEach(function(btn) {
+      btn.setAttribute('aria-expanded', 'false');
+      btn.addEventListener('click', function() {
+        var block = btn.closest('.q-block');
+        if (!block) return;
+        var expanded = btn.getAttribute('aria-expanded') === 'true';
+        var next = !expanded;
+        block.querySelectorAll('.bar-row.is-more, tr.kw-more').forEach(function(el) {
+          if (next) el.removeAttribute('hidden');
+          else el.setAttribute('hidden', '');
+        });
+        btn.setAttribute('aria-expanded', String(next));
+        btn.textContent = next
+          ? (btn.dataset.collapseLabel || '접기')
+          : (btn.dataset.expandLabel || '더보기');
+      });
+    });
+  })();
+
+  // Active TOC highlight on scroll (both inside and outside TOC)
+  (function() {
+    const links = document.querySelectorAll('.toc-list a[href^="#"]');
+    const byId = {};
+    links.forEach(a => {
+      const id = a.getAttribute('href').slice(1);
+      if (!byId[id]) byId[id] = [];
+      byId[id].push(a);
+    });
+    const ids = Object.keys(byId).filter(id => document.getElementById(id));
+    if (!ids.length) return;
+    const obs = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          Object.values(byId).forEach(arr => arr.forEach(a => a.classList.remove('active')));
+          (byId[e.target.id] || []).forEach(a => a.classList.add('active'));
+        }
+      });
+    }, { rootMargin: '-30% 0px -60% 0px' });
+    ids.forEach(id => obs.observe(document.getElementById(id)));
+  })();
+</script>
+</body>
+</html>

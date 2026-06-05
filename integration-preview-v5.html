@@ -1,0 +1,1943 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>테스트 설문 분석 — 국가 통합 분석 (v5 프리뷰)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --accent: #4f63d2;
+    --accent-d: #3a4fb0;
+    --accent-soft: #eef1fb;
+    --accent-tint: #f5f7fd;
+    --dark: #0F0F10;
+    --ink: #1A1A1A;
+    --ink2: #374151;
+    --muted: #6B7280;
+    --soft: #9CA3AF;
+    --hair: #E5E7EB;
+    --hair2: #EEEEEE;
+    --paper: #FFFFFF;
+    --bg: #F5F5F4;
+    --marker: rgba(254, 240, 138, .4);
+    --radius: 14px;
+    --radius-lg: 20px;
+    --font: 'Noto Sans KR', 'Noto Sans TC', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    --frame-max: 1180px;
+    --toc-width: 280px;
+    --toc-gap: 32px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+    font-family: var(--font); -webkit-font-smoothing: antialiased;
+    font-feature-settings: "tnum"; font-size: 17px; line-height: 1.75;
+  }
+  a { color: inherit; }
+
+  /* ── Sticky country switcher (top) ── */
+  .switcher {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(255,255,255,.92); backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--hair);
+    padding: 10px 24px;
+  }
+  .switcher-inner {
+    width: fit-content;
+    max-width: 1180px;
+    margin: 0 auto;
+    display: flex; align-items: center; gap: 16px;
+  }
+  @media (min-width: 1480px) {
+    .switcher-inner {
+      max-width: calc(var(--toc-width) + var(--toc-gap) + 1180px);
+    }
+  }
+  .switcher .home {
+    font-size: 13px; font-weight: 700; color: var(--muted);
+    text-decoration: none; padding: 7px 12px; border-radius: 8px;
+    transition: background .12s, color .12s; white-space: nowrap;
+  }
+  .switcher .home:hover { background: var(--accent-soft); color: var(--accent); }
+  .switcher-chips {
+    display: flex; gap: 6px; overflow-x: auto;
+    scrollbar-width: thin; padding: 2px 0;
+  }
+  .switcher-chips::-webkit-scrollbar { height: 4px; }
+  .switcher-chips::-webkit-scrollbar-thumb { background: var(--hair); border-radius: 2px; }
+  .chip {
+    flex-shrink: 0; padding: 7px 16px; border-radius: 100px;
+    font-size: 13px; font-weight: 700; color: var(--muted);
+    background: transparent; border: 1px solid transparent;
+    text-decoration: none; white-space: nowrap;
+    transition: background .12s, color .12s, border-color .12s;
+  }
+  .chip:hover { background: var(--accent-soft); color: var(--accent-d); }
+  .chip.current { background: var(--dark); color: var(--paper); border-color: var(--dark); }
+  .chip.integration { background: var(--accent-soft); color: var(--accent-d); border-color: var(--accent-soft); }
+  .chip.integration:hover { background: var(--accent); color: var(--paper); }
+  .chip.integration.current { background: var(--dark); color: var(--paper); border-color: var(--dark); }
+
+  /* ── Page layout ── */
+  .page {
+    max-width: var(--frame-max); margin: 0 auto;
+    padding: 24px 16px 48px;
+  }
+  .frame {
+    background: var(--paper); border: 1px solid #EAEAEA;
+    border-radius: var(--radius-lg); overflow: hidden;
+    box-shadow: 0 12px 40px rgba(15,15,16,.08), 0 2px 8px rgba(15,15,16,.04);
+  }
+
+  .toc-outside { display: none; }
+
+  @media (min-width: 1480px) {
+    .toc-outside { display: block; }
+    :root { --frame-max: 1180px; }
+    .page-wide {
+      display: grid;
+      grid-template-columns: var(--toc-width) var(--frame-max);
+      gap: var(--toc-gap);
+      justify-content: center;
+      max-width: none;
+      padding: 32px 24px 48px;
+    }
+    .toc-outside {
+      position: sticky;
+      top: 76px;
+      align-self: start;
+      max-height: calc(100vh - 96px);
+      overflow-y: auto;
+      padding: 22px 18px 24px;
+      background: var(--paper);
+      border: 1px solid var(--hair);
+      border-radius: 14px;
+      box-shadow: 0 4px 16px rgba(15,15,16,.05), 0 1px 3px rgba(15,15,16,.03);
+    }
+    .toc-outside .toc-eyebrow { margin-bottom: 12px; }
+    .body-wrap .toc-inside { display: none; }
+    .body-wrap { grid-template-columns: 1fr !important; }
+    .content { padding: 40px 48px 56px; }
+  }
+
+  /* ── Hero ── */
+  .hero {
+    background: var(--dark); color: var(--paper);
+    padding: 48px 56px 44px; position: relative; overflow: hidden;
+  }
+  .hero::after {
+    content: ""; position: absolute; right: -120px; top: -120px;
+    width: 380px; height: 380px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(79,99,210,.22), transparent 70%);
+  }
+  .hero-eyebrow {
+    position: relative; font-size: 12px; font-weight: 800;
+    color: var(--accent); letter-spacing: .18em; text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .hero-title {
+    position: relative; font-size: 40px; font-weight: 800;
+    line-height: 1.25; letter-spacing: -.02em; margin: 0 0 14px;
+  }
+  .hero-title .country {
+    color: var(--accent);
+    background: linear-gradient(transparent 65%, rgba(129, 140, 248, .35) 65%);
+    padding: 0 4px;
+  }
+  .hero-sub {
+    position: relative; font-size: 16px; color: var(--soft);
+    line-height: 1.75; max-width: 740px; margin: 0;
+  }
+  .hero-stats {
+    position: relative; display: flex; gap: 44px;
+    margin-top: 28px; padding-top: 24px;
+    border-top: 1px solid rgba(255,255,255,.10); flex-wrap: wrap;
+  }
+  .hero-stat .lbl {
+    font-size: 11px; font-weight: 700; color: var(--soft);
+    letter-spacing: .08em; text-transform: uppercase; margin-bottom: 8px;
+  }
+  .hero-stat .val {
+    font-size: 26px; font-weight: 800; color: var(--paper);
+    letter-spacing: -.02em; line-height: 1;
+  }
+  .hero-stat .val .accent { color: var(--accent); }
+  .hero-stat .val i {
+    font-size: 14px; color: var(--soft); font-weight: 600;
+    font-style: normal; margin-left: 3px;
+  }
+
+  /* ── Inside layout (TOC inside frame for <1480px) ── */
+  .body-wrap {
+    display: grid; grid-template-columns: 280px 1fr;
+    background: var(--bg);
+  }
+  @media (max-width: 980px) {
+    .body-wrap { grid-template-columns: 1fr; }
+    .body-wrap .toc-inside { display: none; }
+  }
+  .toc-inside {
+    position: sticky; top: 56px; align-self: start;
+    max-height: calc(100vh - 64px); overflow-y: auto;
+    padding: 28px 14px 28px 28px; border-right: 1px solid var(--hair);
+    background: var(--bg);
+  }
+  .toc-eyebrow {
+    font-size: 11px; font-weight: 800; color: var(--soft);
+    letter-spacing: .14em; text-transform: uppercase; margin: 0 0 14px;
+  }
+  .toc-list { list-style: none; margin: 0; padding: 0; }
+  .toc-list li { margin: 1px 0; }
+  .toc-list a {
+    display: block; text-decoration: none; color: var(--muted);
+    font-size: 15px; font-weight: 600;
+    padding: 8px 12px 8px 14px;
+    border-left: 2px solid transparent; border-radius: 0 6px 6px 0;
+    transition: background .12s, color .12s, border-color .12s;
+  }
+  .toc-list a:hover { color: var(--ink); background: rgba(15,15,16,.035); }
+  .toc-list a.active {
+    color: var(--accent-d); font-weight: 700;
+    border-left-color: var(--accent); background: var(--accent-soft);
+  }
+  .toc-list .l1 > a { font-weight: 700; color: var(--ink); font-size: 15px; margin-top: 6px; }
+  .toc-list .l1:first-child > a { margin-top: 0; }
+  .toc-list .l2 > a { padding-left: 22px; font-size: 14.5px; }
+  .toc-divider { height: 1px; background: var(--hair2); margin: 12px 10px; }
+
+  .content { padding: 40px 44px 56px; min-width: 0; }
+  @media (max-width: 720px) { .content { padding: 28px 20px 36px; } }
+
+  /* ── Sections ── */
+  .sec { margin-bottom: 56px; scroll-margin-top: 80px; }
+  .sec-title {
+    font-size: 28px; font-weight: 800; color: var(--ink);
+    line-height: 1.3; letter-spacing: -.02em; margin: 0 0 10px;
+  }
+  .sec-sub {
+    font-size: 15.5px; color: var(--muted); line-height: 1.7; margin: 0 0 26px;
+  }
+  .sec-divider {
+    display: flex; align-items: center; gap: 14px; margin: 56px 0 32px;
+  }
+  .sec-divider::before, .sec-divider::after {
+    content: ""; flex: 1; height: 1px; background: var(--hair2);
+  }
+  .sec-divider .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+
+  /* ── Intro meta strip (분석 범위 메타 정보) ── */
+  .meta-strip {
+    background: var(--paper);
+    border: 1px solid var(--hair);
+    border-radius: var(--radius);
+    padding: 8px 4px;
+    margin: 8px 0;
+  }
+  .meta-strip .meta-row {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    gap: 18px;
+    padding: 12px 22px;
+    border-bottom: 1px solid var(--hair2);
+    align-items: baseline;
+  }
+  .meta-strip .meta-row:last-child { border-bottom: none; }
+  .meta-strip dt {
+    font-size: 14.5px; font-weight: 700; color: var(--ink2);
+    letter-spacing: normal; text-transform: none;
+    margin: 0;
+  }
+  .meta-strip dd {
+    margin: 0; font-size: 15px; color: var(--ink2);
+    font-weight: 500; line-height: 1.6;
+  }
+  .meta-strip dd strong {
+    color: var(--ink); font-weight: 800;
+  }
+  @media (max-width: 600px) {
+    .meta-strip .meta-row {
+      grid-template-columns: 1fr; gap: 4px;
+    }
+  }
+
+  /* ── 주목할 점 (always 3 columns) ── */
+  .points-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+    margin: 8px 0;
+  }
+  .point-card {
+    background: var(--paper); border: 1px solid var(--hair);
+    border-radius: var(--radius); padding: 24px 22px 20px;
+    transition: transform .15s, box-shadow .15s; min-width: 0;
+  }
+  .point-card:hover {
+    transform: translateY(-2px); box-shadow: 0 8px 24px rgba(15,15,16,.07);
+  }
+  .point-rank {
+    font-size: 48px; font-weight: 800; color: var(--accent);
+    line-height: 1; letter-spacing: -.04em; margin-bottom: 12px;
+  }
+  .point-label {
+    font-size: 12px; font-weight: 800; color: var(--soft);
+    letter-spacing: .14em; text-transform: uppercase; margin-bottom: 8px;
+  }
+  .point-body {
+    font-size: 15px; color: var(--ink2); line-height: 1.75;
+    margin: 0; font-weight: 500; word-break: keep-all;
+  }
+  .point-body strong {
+    color: var(--ink); font-weight: 800;
+  }
+
+  /* ── Question block ── */
+  .q-block {
+    background: var(--paper); border: 1px solid var(--hair);
+    border-radius: var(--radius); padding: 26px 28px;
+    margin-bottom: 16px; scroll-margin-top: 80px;
+    box-shadow: 0 1px 2px rgba(15,23,42,.03);
+  }
+  .q-head {
+    display: flex; align-items: baseline; gap: 10px;
+    margin-bottom: 20px; flex-wrap: wrap;
+  }
+  .q-num {
+    display: inline-block; padding: 5px 11px; border-radius: 6px;
+    background: var(--accent-soft); color: var(--accent-d);
+    font-size: 12.5px; font-weight: 800; letter-spacing: .04em;
+    flex-shrink: 0;
+  }
+  .q-num.is-cross { background: #ede9fe; color: #6d28d9; }
+  .q-head .q-title {
+    margin: 0; flex: 1 1 240px; min-width: 0;
+  }
+  .q-title {
+    font-size: 21px; font-weight: 800; color: var(--ink);
+    line-height: 1.4; letter-spacing: -.01em;
+  }
+  .q-head > .q-meta { display: none; }
+  .q-meta code {
+    background: var(--accent-soft); color: var(--accent-d);
+    padding: 1px 6px; border-radius: 4px; font-size: 12.5px;
+    font-family: var(--font); font-weight: 700;
+  }
+
+  .q-tag {
+    display: inline-flex; align-items: center;
+    padding: 4px 12px; border-radius: 100px;
+    font-size: 13px; font-weight: 700;
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .q-tag-type { background: var(--accent-soft); color: var(--accent-d); }
+  .q-tag-count { background: #F3F4F6; color: var(--ink2); }
+
+  /* ── Insight (분석 줄글) ── */
+  .insight {
+    background: var(--accent-tint);
+    border-left: 4px solid var(--accent);
+    border-radius: 0 12px 12px 0;
+    padding: 16px 22px; margin: 0 0 20px;
+    font-size: 15.5px; line-height: 1.85;
+    font-weight: 500;
+    color: var(--ink2);
+  }
+  .insight p { margin: 0; }
+  .insight ul { margin: 0; padding-left: 0; list-style: none; }
+  .insight ul li {
+    padding-left: 16px; position: relative; margin: 6px 0;
+  }
+  .insight ul li::before {
+    content: ""; position: absolute; left: 0; top: 12px;
+    width: 5px; height: 5px; border-radius: 50%; background: var(--accent);
+  }
+  .insight strong {
+    color: var(--ink); font-weight: 800;
+    background: linear-gradient(transparent 60%, var(--marker) 60%);
+    padding: 0 2px;
+  }
+  /* Insight 안 sub-label: 시사점 / 국가 간 비교 그룹 구분 */
+  .insight .insight-sublabel {
+    font-size: 12px; font-weight: 800;
+    letter-spacing: .02em;
+    color: var(--accent);
+    margin: 0 0 8px;
+  }
+  .insight .insight-sublabel-muted {
+    color: var(--muted);
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(79, 99, 210, .14);
+  }
+
+  /* ── Free-rank table (국가 × 1~5위 비교 — 통합 전용) ── */
+  .free-rank-wrap { margin: 6px 0 0; overflow-x: auto; }
+  .fr-caption {
+    font-size: 12.5px; color: var(--muted);
+    margin: 0 0 10px; line-height: 1.5;
+  }
+  .free-rank-table {
+    width: 100%; border-collapse: separate; border-spacing: 6px;
+    font-size: 13.5px;
+    table-layout: fixed;
+    margin: 0;
+  }
+  .free-rank-table thead th {
+    padding: 12px 8px; text-align: center;
+    font-size: 12px; font-weight: 800;
+    letter-spacing: .12em; text-transform: uppercase;
+    color: var(--muted);
+    background: #F9FAFC;
+    border-radius: 6px;
+    line-height: 1.2;
+  }
+  .free-rank-table thead th.fr-country-col {
+    width: 92px;
+    background: transparent;
+    color: var(--ink);
+  }
+  .free-rank-table tbody td {
+    padding: 14px 12px;
+    border-radius: 8px;
+    vertical-align: top;
+    transition: transform .12s ease, box-shadow .12s ease;
+  }
+  .free-rank-table tbody td.fr-country {
+    width: 92px;
+    text-align: center;
+    font-weight: 800;
+    background: var(--dark); color: var(--paper);
+    padding: 18px 8px;
+    font-size: 14px; letter-spacing: .04em;
+    vertical-align: middle;
+  }
+  /* 더미 데이터 표시 — 진짜 CNT 행과 시각적으로 구분 */
+  .free-rank-table tbody td.fr-country.is-demo {
+    background: #6B7280;
+  }
+  .free-rank-table tbody td.fr-country.is-demo::after {
+    content: 'demo';
+    display: block;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,.55);
+    margin-top: 4px;
+  }
+  .free-rank-table tbody tr.is-demo-row td.fr-cell {
+    opacity: .78;
+  }
+
+  /* ── Demo notice banner ── */
+  .demo-banner {
+    background: #FEF3C7;
+    border: 1px solid #FCD34D;
+    border-radius: 10px;
+    padding: 12px 18px;
+    margin: 0 0 24px;
+    font-size: 13.5px;
+    color: #78350F;
+    line-height: 1.6;
+    display: flex; align-items: flex-start; gap: 10px;
+  }
+  .demo-banner .demo-banner-icon {
+    flex-shrink: 0; font-size: 16px; line-height: 1.4;
+  }
+  .demo-banner strong { color: #92400E; font-weight: 800; }
+  .free-rank-table tbody td.fr-cell {
+    text-align: left;
+    background: var(--paper);
+    border: 1px solid var(--hair);
+    font-variant-numeric: tabular-nums;
+    word-break: keep-all;
+  }
+  .free-rank-table tbody td.fr-cell:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(15,15,16,.07);
+    position: relative; z-index: 1;
+  }
+  .fr-cell .fr-name {
+    display: block;
+    font-size: 13.5px; font-weight: 700;
+    color: var(--ink2); line-height: 1.4;
+    margin-bottom: 8px;
+    word-break: keep-all;
+  }
+  .fr-cell .fr-stat {
+    display: flex; align-items: baseline; gap: 6px;
+    flex-wrap: wrap;
+  }
+  .fr-cell .fr-pct {
+    font-size: 17px; font-weight: 800;
+    color: var(--ink); letter-spacing: -.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .fr-cell .fr-pct i {
+    font-size: 12px; color: var(--soft); font-weight: 600;
+    font-style: normal; margin-left: 1px;
+  }
+  .fr-cell .fr-cnt {
+    font-size: 12px; color: var(--muted);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .free-rank-table tbody td.fr-empty {
+    background: transparent;
+    border: 1px dashed var(--hair2);
+    text-align: center;
+    color: var(--soft);
+    font-size: 14px;
+    padding: 18px 8px;
+  }
+
+  /* ── Comparison note (국가 간 비교 서술 — 표 아래) ── */
+  .comparison-note {
+    margin: 18px 0 0;
+    padding: 14px 18px 14px 20px;
+    background: #F9FAFC;
+    border-left: 3px solid var(--hair);
+    border-radius: 0 10px 10px 0;
+    font-size: 14.5px; line-height: 1.75;
+    color: var(--ink2);
+  }
+  .comparison-note .note-label {
+    font-size: 12px; font-weight: 800; color: var(--muted);
+    letter-spacing: .02em;
+    margin-bottom: 8px;
+  }
+  .comparison-note ul {
+    margin: 0; padding-left: 0; list-style: none;
+  }
+  .comparison-note ul li {
+    padding-left: 16px; position: relative; margin: 5px 0;
+  }
+  .comparison-note ul li::before {
+    content: ""; position: absolute; left: 0; top: 10px;
+    width: 4px; height: 4px; border-radius: 50%; background: var(--muted);
+  }
+  .comparison-note strong {
+    color: var(--ink); font-weight: 800;
+    background: linear-gradient(transparent 60%, var(--marker) 60%);
+    padding: 0 2px;
+  }
+
+  /* ── Cross analysis ── */
+  .cross-block {
+    background: linear-gradient(180deg, #fbfcff 0%, var(--paper) 100%);
+    border: 1px solid var(--hair);
+    border-radius: var(--radius); padding: 22px 24px; margin: 14px 0;
+  }
+  .cross-title {
+    font-size: 19px; font-weight: 800; color: var(--ink);
+    margin: 0 0 8px; letter-spacing: -.01em;
+  }
+  .cross-reason {
+    font-size: 14px; color: var(--muted); line-height: 1.65; margin: 0 0 16px;
+  }
+
+  /* ── 세그먼트 정의 표 (교차분석 보조 — insight 다음, 표 위 배치) ── */
+  .seg-defs {
+    margin: 0 0 18px;
+    background: var(--paper);
+    border: 1px solid var(--hair);
+    border-radius: 10px;
+    padding: 18px 22px 14px;
+    font-size: 14px;
+  }
+  .seg-defs .seg-defs-label {
+    font-size: 12px; font-weight: 800;
+    letter-spacing: .02em;
+    color: var(--accent);
+    margin: 0 0 12px;
+  }
+  .seg-defs .seg-row {
+    display: grid;
+    grid-template-columns: 160px 1fr;
+    gap: 20px;
+    padding: 11px 0;
+    line-height: 1.65;
+    border-top: 1px solid var(--hair2);
+    align-items: baseline;
+  }
+  .seg-defs .seg-row:first-of-type { border-top: none; padding-top: 4px; }
+  .seg-defs .seg-row:last-of-type { padding-bottom: 4px; }
+  .seg-defs .seg-row .seg-name {
+    font-weight: 800; color: var(--ink); white-space: nowrap;
+  }
+  .seg-defs .seg-row .seg-desc { color: var(--ink2); font-weight: 500; }
+
+  /* ── Accessibility ── */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: .001ms !important;
+      transition-duration: .001ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── Country switcher (sticky top) ── -->
+<nav class="switcher" aria-label="국가 전환">
+  <div class="switcher-inner">
+    <a class="home" href="./index.html">← 인덱스</a>
+    <div class="switcher-chips">
+      <a class="chip integration current" href="#">∑ 통합</a>
+      <a class="chip" href="./countries/KO.html">KO</a>
+      <a class="chip" href="./countries/EN.html">EN</a>
+      <a class="chip" href="./countries/JA.html">JA</a>
+      <a class="chip" href="./countries/CNS.html">CNS</a>
+      <a class="chip" href="./report-preview-v5.html">CNT</a>
+      <a class="chip" href="./countries/DE.html">DE</a>
+      <a class="chip" href="./countries/FR.html">FR</a>
+      <a class="chip" href="./countries/ES.html">ES</a>
+      <a class="chip" href="./countries/PT.html">PT</a>
+      <a class="chip" href="./countries/ID.html">ID</a>
+      <a class="chip" href="./countries/TH.html">TH</a>
+      <a class="chip" href="./countries/VN.html">VN</a>
+      <a class="chip" href="./countries/IT.html">IT</a>
+      <a class="chip" href="./countries/TR.html">TR</a>
+      <a class="chip" href="./countries/AR.html">AR</a>
+    </div>
+  </div>
+</nav>
+
+<div class="page page-wide">
+
+  <!-- ── TOC outside (≥1480px) ── -->
+  <nav class="toc-outside" aria-label="목차">
+    <ul class="toc-list">
+      <li class="l1"><a href="#intro">서론</a></li>
+      <li class="l1"><a href="#points">주목할 점</a></li>
+      <li class="l1"><a href="#cross">1. 교차분석</a></li>
+      <li class="l2"><a href="#cross-1">접속 × 플레이 시간</a></li>
+      <li class="l1"><a href="#stats">2. 질문별 국가 분석</a></li>
+      <li class="l2"><a href="#q1">Q1. 성별</a></li>
+      <li class="l2"><a href="#q2">Q2. 거주 지역</a></li>
+      <li class="l2"><a href="#q3">Q3. 연령대</a></li>
+      <li class="l2"><a href="#q4">Q4. 시작 시기</a></li>
+      <li class="l2"><a href="#q5">Q5. 사용 기기</a></li>
+      <li class="l2"><a href="#q6">Q6. 즐겨 쓰는 SNS</a></li>
+      <li class="l2"><a href="#q6-1">Q6-1. SW 정보 SNS</a></li>
+      <li class="l2"><a href="#q6-2">Q6-2. SNS 이용 이유</a></li>
+      <li class="l2"><a href="#q7">Q7. 신규 게임 접근</a></li>
+      <li class="l2"><a href="#q8">Q8. 관심 장르</a></li>
+      <li class="l2"><a href="#q9">Q9. 인플루언서</a></li>
+      <li class="l2"><a href="#q10">Q10. 소환사 레벨</a></li>
+      <li class="l2"><a href="#q11">Q11. 주간 접속일</a></li>
+      <li class="l2"><a href="#q12">Q12. 세션 길이</a></li>
+      <li class="l2"><a href="#q13">Q13. 플레이 시간대</a></li>
+      <li class="l2"><a href="#q14">Q14. 핵심 동기</a></li>
+      <li class="l2"><a href="#q14-1">Q14-1. 선택 이유</a></li>
+      <li class="l2"><a href="#q15">Q15. 업데이트 만족</a></li>
+      <li class="l2"><a href="#q15-1">Q15-1. 만족 이유</a></li>
+      <li class="l2"><a href="#q16">Q16. 전체 의견</a></li>
+      <li class="l2"><a href="#q17">Q17. 개선 요구</a></li>
+      <li class="l2"><a href="#q18">Q18. 콜라보 IP</a></li>
+    </ul>
+  </nav>
+
+  <div class="frame">
+
+    <!-- HERO -->
+    <header class="hero">
+      <div class="hero-eyebrow">Integration Report · ∑ All Countries</div>
+      <h1 class="hero-title">테스트 설문 분석 — <span class="country">국가 통합</span></h1>
+      <p class="hero-sub">참여 국가별 인구통계·플레이 행태·업데이트 만족도·자유응답을 18개 문항에 걸쳐 비교한 글로벌 통합 분석 리포트. 각 문항은 국가별 상위 5위 카테고리를 한 줄로 정렬해 행태 차이를 즉시 확인할 수 있도록 구성했습니다.</p>
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <div class="lbl">전체 응답</div>
+          <div class="val"><span class="accent">2,595</span><i>명</i></div>
+        </div>
+        <div class="hero-stat">
+          <div class="lbl">참여 국가</div>
+          <div class="val">15<i>개국</i></div>
+        </div>
+        <div class="hero-stat">
+          <div class="lbl">분석 문항</div>
+          <div class="val">18<i>개</i></div>
+        </div>
+        <div class="hero-stat">
+          <div class="lbl">생성일</div>
+          <div class="val">2026-05-20</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- BODY -->
+    <div class="body-wrap">
+
+      <!-- TOC inside (<1480px) -->
+      <nav class="toc-inside" aria-label="목차">
+            <ul class="toc-list">
+          <li class="l1"><a href="#intro">서론</a></li>
+          <li class="l1"><a href="#points">주목할 점</a></li>
+          <li class="l1"><a href="#cross">1. 교차분석</a></li>
+          <li class="l2"><a href="#cross-1">접속 × 플레이 시간</a></li>
+          <li><div class="toc-divider"></div></li>
+          <li class="l1"><a href="#stats">2. 질문별 국가 분석</a></li>
+          <li class="l2"><a href="#q1">Q1. 성별</a></li>
+          <li class="l2"><a href="#q2">Q2. 거주 지역</a></li>
+          <li class="l2"><a href="#q3">Q3. 연령대</a></li>
+          <li class="l2"><a href="#q4">Q4. 시작 시기</a></li>
+          <li class="l2"><a href="#q5">Q5. 사용 기기</a></li>
+          <li class="l2"><a href="#q6">Q6. 즐겨 쓰는 SNS</a></li>
+          <li class="l2"><a href="#q6-1">Q6-1. SW 정보 SNS</a></li>
+          <li class="l2"><a href="#q6-2">Q6-2. SNS 이용 이유</a></li>
+          <li class="l2"><a href="#q7">Q7. 신규 게임 접근</a></li>
+          <li class="l2"><a href="#q8">Q8. 관심 장르</a></li>
+          <li class="l2"><a href="#q9">Q9. 인플루언서</a></li>
+          <li class="l2"><a href="#q10">Q10. 소환사 레벨</a></li>
+          <li class="l2"><a href="#q11">Q11. 주간 접속일</a></li>
+          <li class="l2"><a href="#q12">Q12. 세션 길이</a></li>
+          <li class="l2"><a href="#q13">Q13. 플레이 시간대</a></li>
+          <li class="l2"><a href="#q14">Q14. 핵심 동기</a></li>
+          <li class="l2"><a href="#q14-1">Q14-1. 선택 이유</a></li>
+          <li class="l2"><a href="#q15">Q15. 업데이트 만족</a></li>
+          <li class="l2"><a href="#q15-1">Q15-1. 만족 이유</a></li>
+          <li class="l2"><a href="#q16">Q16. 전체 의견</a></li>
+          <li class="l2"><a href="#q17">Q17. 개선 요구</a></li>
+          <li class="l2"><a href="#q18">Q18. 콜라보 IP</a></li>
+        </ul>
+      </nav>
+
+      <main class="content">
+
+        <!-- 서론 (분석 대상 · 표본 caveat · 데이터 형식) -->
+        <section class="sec" id="intro">
+          <h2 class="sec-title">서론</h2>
+          <p class="sec-sub">본 통합 리포트의 분석 범위와 데이터 출처를 정리합니다.</p>
+
+          <dl class="meta-strip">
+            <div class="meta-row">
+              <dt>분석 대상</dt>
+              <dd>서머너즈 워 글로벌 유저 — <strong>15개 언어권</strong> 비교</dd>
+            </div>
+            <div class="meta-row">
+              <dt>표본</dt>
+              <dd><strong>CNT 진본 2,595명 기준</strong> · 본 프리뷰는 나머지 14개 언어권에 더미 데이터를 포함</dd>
+            </div>
+            <div class="meta-row">
+              <dt>데이터 형식</dt>
+              <dd>객관식(단일·다중선택)은 응답을 <strong>그대로 집계</strong>, 주관식(자유응답)은 비슷한 답변을 <strong>유형별로 묶어</strong> 정리</dd>
+            </div>
+          </dl>
+        </section>
+
+        <div class="sec-divider"><span class="dot"></span></div>
+
+        <!-- 주목할 점 -->
+        <section class="sec" id="points">
+          <h2 class="sec-title">주목할 점</h2>
+          <p class="sec-sub">이 통합 리포트에서 가장 먼저 확인해야 할 세 가지 인사이트입니다.</p>
+
+          <div class="points-grid">
+            <div class="point-card">
+              <div class="point-rank">1</div>
+              <div class="point-label">Point 1</div>
+              <p class="point-body">전체 응답자의 <strong>77.5%가 3040세대(Q3)</strong>이며 <strong>63.6%가 초기 유입 유저(Q4)</strong>인 고착화된 시장 — 고관여 유저 대상 엔드 콘텐츠 강화와 <strong>20대(15.8%)</strong> 신규 유입 진입 장벽 완화가 사업 지속성의 핵심.</p>
+            </div>
+            <div class="point-card">
+              <div class="point-rank">2</div>
+              <div class="point-label">Point 2</div>
+              <p class="point-body">핵심 동기가 <strong>수집·소환(34.5%, Q14)</strong>임에도 <strong>광암 속성 소환 개선 요구가 36.6%(Q17)</strong>로 압도적 — 유저 박탈감 해소를 위한 천장 도입 등 BM 고도화가 장기 매출 안정화에 필수.</p>
+            </div>
+            <div class="point-card">
+              <div class="point-rank">3</div>
+              <div class="point-label">Point 3</div>
+              <p class="point-body">대만·홍콩 유저가 <strong>71.8%(Q2)</strong>를 차지하고 만족도에서 <strong>편의성 개선(63.5%, Q15)</strong>이 높게 나타난바 — 번체권 중심 밀착 운영과 직장인 대상 시간 절약형 기능 지속 확장이 효과적.</p>
+            </div>
+          </div>
+        </section>
+
+        <div class="sec-divider"><span class="dot"></span></div>
+
+        <!-- 교차분석 -->
+        <section class="sec" id="cross">
+          <h2 class="sec-title">1. 교차분석</h2>
+          <p class="sec-sub">두 개 이상의 문항을 결합해 유저 세그먼트와 행동 패턴을 입체적으로 확인합니다.</p>
+
+          <div class="cross-block" id="cross-1">
+            <h3 class="cross-title">접속 빈도 × 플레이 시간별 소환사 레벨 분포</h3>
+            <p class="cross-reason">접속 빈도(Q11)와 세션 길이(Q12)의 조합으로 하드 유저를 정의하고, 레벨(Q10) 분포로 실제 성장 깊이를 교차 검증.</p>
+
+            <div class="insight">
+              <ul>
+                <li>매일 접속 × Lv.91~100 세그먼트가 <strong>전체의 76.0%</strong>를 차지하는 안정적 코어층 구조</li>
+                <li><strong>성실 고인물(21.9%)</strong>과 <strong>열혈 고인물(20.7%)</strong>이 양대 묶음 — 라이프스타일에 게임이 깊이 박힌 패턴</li>
+                <li>20% 이상의 핵심 유저층이 매일 1~2시간 루틴을 유지 — 일일 콘텐츠 회전 효율이 리텐션 핵심</li>
+              </ul>
+            </div>
+
+            <div class="seg-defs">
+              <div class="seg-defs-label">세그먼트 정의</div>
+              <div class="seg-row"><span class="seg-name">성실 고인물</span><span class="seg-desc">매일 꾸준히 즐기는 만렙 유저</span></div>
+              <div class="seg-row"><span class="seg-name">열혈 고인물</span><span class="seg-desc">매일 긴 시간 플레이하는 핵심층</span></div>
+              <div class="seg-row"><span class="seg-name">핵심 헤비</span><span class="seg-desc">압도적 플레이 시간의 최상위권</span></div>
+              <div class="seg-row"><span class="seg-name">일상 고인물</span><span class="seg-desc">짧지만 매일 루틴하게 즐기는 만렙</span></div>
+              <div class="seg-row"><span class="seg-name">출석 고인물</span><span class="seg-desc">접속 보상 위주로 챙기는 만렙</span></div>
+            </div>
+
+            <div class="free-rank-wrap">
+              <p class="fr-caption">국가별 상위 5개 세그먼트 · 비율 = 해당 국가 응답 내 비율</p>
+              <table class="free-rank-table">
+                <thead>
+                  <tr>
+                    <th class="fr-country-col">국가</th>
+                    <th>1순위</th>
+                    <th>2순위</th>
+                    <th>3순위</th>
+                    <th>4순위</th>
+                    <th>5순위</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="fr-country">CNT</td>
+                    <td class="fr-cell">
+                      <span class="fr-name">성실 고인물</span>
+                      <span class="fr-stat"><span class="fr-pct">21.9<i>%</i></span><span class="fr-cnt">569명</span></span>
+                    </td>
+                    <td class="fr-cell">
+                      <span class="fr-name">열혈 고인물</span>
+                      <span class="fr-stat"><span class="fr-pct">20.7<i>%</i></span><span class="fr-cnt">538명</span></span>
+                    </td>
+                    <td class="fr-cell">
+                      <span class="fr-name">핵심 헤비</span>
+                      <span class="fr-stat"><span class="fr-pct">14.8<i>%</i></span><span class="fr-cnt">385명</span></span>
+                    </td>
+                    <td class="fr-cell">
+                      <span class="fr-name">일상 고인물</span>
+                      <span class="fr-stat"><span class="fr-pct">14.8<i>%</i></span><span class="fr-cnt">384명</span></span>
+                    </td>
+                    <td class="fr-cell">
+                      <span class="fr-name">출석 고인물</span>
+                      <span class="fr-stat"><span class="fr-pct">3.7<i>%</i></span><span class="fr-cnt">96명</span></span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+          </div>
+        </section>
+
+        <div class="sec-divider"><span class="dot"></span></div>
+
+        <!-- 질문별 국가 분석 -->
+        <section class="sec" id="stats">
+          <h2 class="sec-title">2. 질문별 국가 분석</h2>
+          <p class="sec-sub">18개 문항별 응답 분포를 국가 비교 관점에서 정리합니다. 각 카드는 시사점(분석 결론) → 국가별 상위 5위 비교표 → 비교 노트(현황 서술) 순으로 읽으세요.</p>
+
+          <div class="demo-banner" role="note">
+            <span class="demo-banner-icon" aria-hidden="true">⚠</span>
+            <span>본 프리뷰의 <strong>CNT 외 14개국 행은 레이아웃 검증용 더미 데이터</strong>입니다. 비율·응답수는 CNT 값을 기반으로 임의 변형한 값이며 실제 분석 결과로 교체 필요. 시사점·비교 노트는 CNT 단일 데이터 기준 그대로 유지.</span>
+          </div>
+
+          <!-- Q1 -->
+          <article class="q-block" id="q1">
+            <div class="q-head">
+              <span class="q-num">Q1</span>
+              <span class="q-meta">유형: <code>single</code> · 응답 수: 2,595</span>
+            </div>
+            <h3 class="q-title">소환사님의 성별을 알려주세요.</h3>
+
+            <div class="insight">
+              <ul>
+                <li>남성 중심 시장 — <strong>남성향 콘텐츠 강화·맞춤형 프로모션</strong>으로 핵심 리텐션 확보가 최우선 과제</li>
+                <li>여성 비율 <strong>5.2%</strong>로 매우 저조, 성별 미노출이 더 높음 — 성별 다양성 확장을 위한 이미지 개선 필요</li>
+                <li>장기 성장 위해 남성 수익 구조 공고화 + 여성·중립 유저를 유인할 보편적 매력 콘텐츠 병행 효과적</li>
+              </ul>
+            </div>
+
+            <div class="free-rank-wrap">
+              <p class="fr-caption">국가별 응답 분포 · 비율 = 해당 국가 응답 내 비율</p>
+              <table class="free-rank-table">
+                <thead><tr><th class="fr-country-col">국가</th><th>1위</th><th>2위</th><th>3위</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td class="fr-country">CNT</td>
+                    <td class="fr-cell"><span class="fr-name">남성</span><span class="fr-stat"><span class="fr-pct">88.6<i>%</i></span><span class="fr-cnt">2,299명</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">선택 안 함</span><span class="fr-stat"><span class="fr-pct">6.2<i>%</i></span><span class="fr-cnt">160명</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">여성</span><span class="fr-stat"><span class="fr-pct">5.2<i>%</i></span><span class="fr-cnt">136명</span></span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="comparison-note">
+              <div class="note-label">국가 간 비교</div>
+              <ul>
+                <li>남성 <strong>88.6% (2,299명)</strong>으로 압도적 쏠림, 여성은 <strong>5.2% (136명)</strong>에 불과</li>
+                <li>성별 미노출(<strong>6.2%</strong>) 응답이 여성 응답보다 높게 나타난 점이 주목할 차이</li>
+                <li>유저 베이스가 남성 중심 핵심층으로 강력하게 결집된 구조 확인</li>
+              </ul>
+            </div>
+          </article>
+
+          <!-- Q2 -->
+          <article class="q-block" id="q2">
+            <div class="q-head">
+              <span class="q-num">Q2</span>
+              <span class="q-meta">유형: <code>single</code> · 응답 수: 2,595</span>
+            </div>
+            <h3 class="q-title">소환사님이 거주하고 있는 지역을 알려주세요.</h3>
+
+            <div class="insight">
+              <ul>
+                <li>전체 유저의 <strong>70% 이상이 대만·홍콩</strong>에 집중 — 번체 특화 운영 서비스·현지 밀착형 이벤트가 매출 증대 핵심</li>
+                <li>응답 거부 <strong>10.5%</strong>를 고려하면 지역 필수 입력보다 소셜 로그인 등 편의성 강화로 접근성 개선 필요</li>
+                <li>대만의 높은 시장 지배력을 활용한 동남아시아권 브랜드 확산 전략 검토 효과적</li>
+              </ul>
+            </div>
+
+            <div class="free-rank-wrap">
+              <p class="fr-caption">국가별 상위 5개 항목 · 비율 = 해당 국가 응답 내 비율</p>
+              <table class="free-rank-table">
+                <thead><tr><th class="fr-country-col">국가</th><th>1위</th><th>2위</th><th>3위</th><th>4위</th><th>5위</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td class="fr-country">CNT</td>
+                    <td class="fr-cell"><span class="fr-name">대만</span><span class="fr-stat"><span class="fr-pct">52.8<i>%</i></span><span class="fr-cnt">1,339명</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">기타</span><span class="fr-stat"><span class="fr-pct">13.3<i>%</i></span><span class="fr-cnt">337명</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">홍콩</span><span class="fr-stat"><span class="fr-pct">12.6<i>%</i></span><span class="fr-cnt">319명</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">선택 안 함</span><span class="fr-stat"><span class="fr-pct">9.6<i>%</i></span><span class="fr-cnt">243명</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">중국</span><span class="fr-stat"><span class="fr-pct">2.7<i>%</i></span><span class="fr-cnt">69명</span></span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="comparison-note">
+              <div class="note-label">국가 간 비교</div>
+              <ul>
+                <li>대만 <strong>58.0% (1,339명)</strong>이 압도적 비중 — 홍콩(13.8%) 포함 번체 중화권이 <strong>71.8%</strong>로 주류 형성</li>
+                <li>기타 지역(<strong>14.6%</strong>) + 선택 안 함(<strong>10.5%</strong>) 합계 25% 이상 — 광범위한 분포 동시 존재</li>
+                <li>중국 거주자는 <strong>3.0%</strong>에 불과 — 대만 시장 의존도가 매우 높은 구조</li>
+              </ul>
+            </div>
+          </article>
+
+          <!-- Q3 -->
+          <article class="q-block" id="q3">
+            <div class="q-head">
+              <span class="q-num">Q3</span>
+              <span class="q-meta">유형: <code>single</code> · 응답 수: 2,595</span>
+            </div>
+            <h3 class="q-title">소환사님의 연령대를 알려주세요.</h3>
+
+            <div class="insight">
+              <ul>
+                <li>구매력 높은 <strong>3040세대 주력</strong> — 직장인 라이프스타일 고려 편의성 기능 + 시간 대비 효율형 BM 설계가 유리</li>
+                <li>20대 비중이 상대적으로 낮음 — 장기 생명력 위해 젊은 층 타겟 신규 캠페인·트렌디 콜라보 병행 필요</li>
+                <li>충성도 높은 핵심 타겟 요구사항 우선 + 세대 확장 운영 전략 동시 요구</li>
+              </ul>
+            </div>
+
+            <div class="free-rank-wrap">
+              <p class="fr-caption">국가별 상위 5개 항목 · 비율 = 해당 국가 응답 내 비율</p>
+              <table class="free-rank-table">
+                <thead><tr><th class="fr-country-col">국가</th><th>1위</th><th>2위</th><th>3위</th><th>4위</th><th>5위</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td class="fr-country">CNT</td>
+                    <td class="fr-cell"><span class="fr-name">30대</span><span class="fr-stat"><span class="fr-pct">46.9<i>%</i></span><span class="fr-cnt">1,217명</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">40대</span><span class="fr-stat"><span class="fr-pct">28.4<i>%</i></span><span class="fr-cnt">736명</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">20대</span><span class="fr-stat"><span class="fr-pct">15.3<i>%</i></span><span class="fr-cnt">398명</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">50대</span><span class="fr-stat"><span class="fr-pct">4.1<i>%</i></span><span class="fr-cnt">106명</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">선택 안 함</span><span class="fr-stat"><span class="fr-pct">2.5<i>%</i></span><span class="fr-cnt">64명</span></span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="comparison-note">
+              <div class="note-label">국가 간 비교</div>
+              <ul>
+                <li>30대가 <strong>48.3% (1,217명)</strong>로 최다, 40대(29.2%)와 합쳐 3040 세대가 <strong>약 77.5%</strong> 구성</li>
+                <li>20대는 <strong>15.8%</strong>, 50대 이상은 <strong>4.2%</strong> 수준으로 연령 편차 뚜렷</li>
+                <li>젊은 층보다 경제적 여유 있는 중장년층 사이에서 주류로 자리 잡은 시장 구조</li>
+              </ul>
+            </div>
+          </article>
+
+          <!-- Q4 -->
+          <article class="q-block" id="q4">
+            <div class="q-head">
+              <span class="q-num">Q4</span>
+              <span class="q-meta">유형: <code>single</code> · 응답 수: 2,595</span>
+            </div>
+            <h3 class="q-title">소환사님께서는 서머너즈 워를 언제 시작하셨나요?</h3>
+
+            <div class="insight">
+              <ul>
+                <li>코어 유저 이탈 방지 위해 <strong>장기 서비스 자부심</strong>을 고취하는 보상 체계 + 고난도 콘텐츠 강화가 운영 핵심</li>
+                <li>신규 유입 <strong>7.6%</strong>로 노후화 위험 — 진입 장벽 낮추는 성장의 길 개편·복귀 지원책 필요</li>
+                <li>초기 유저 자산 가치 보호 + 세대 교체 유도의 정교한 운영 밸런스 효과적</li>
+              </ul>
+            </div>
+
+            <div class="free-rank-wrap">
+              <p class="fr-caption">국가별 상위 5개 항목 · 비율 = 해당 국가 응답 내 비율</p>
+              <table class="free-rank-table">
+                <thead><tr><th class="fr-country-col">국가</th><th>1위</th><th>2위</th><th>3위</th><th>4위</th><th>5위</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td class="fr-country">CNT</td>
+                    <td class="fr-cell"><span class="fr-name">2014년~2015년</span><span class="fr-stat"><span class="fr-pct">54.4<i>%</i></span><span class="fr-cnt">1,411명</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">2016년~2017년</span><span class="fr-stat"><span class="fr-pct">9.6<i>%</i></span><span class="fr-cnt">250명</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">선택 안 함</span><span class="fr-stat"><span class="fr-pct">7.9<i>%</i></span><span class="fr-cnt">204명</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">2018년~2019년</span><span class="fr-stat"><span class="fr-pct">7.2<i>%</i></span><span class="fr-cnt">186명</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">2025년 5월 이후</span><span class="fr-stat"><span class="fr-pct">6.5<i>%</i></span><span class="fr-cnt">169명</span></span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="comparison-note">
+              <div class="note-label">국가 간 비교</div>
+              <ul>
+                <li>2014~2015년 초기 유저가 <strong>63.6% (1,411명)</strong>로 압도적 — 2016~2017년(11.3%)·2018~2019년(8.4%) 합산 대비 3배 이상</li>
+                <li>10년 가까이 서비스 중인 장기 충성 고객이 약 <strong>3분의 2</strong> 차지</li>
+                <li>최근 유입 비중은 상대적으로 낮아 초기 유저 중심의 견고한 커뮤니티 구조</li>
+              </ul>
+            </div>
+          </article>
+
+          <!-- Q5 -->
+          <article class="q-block" id="q5">
+            <div class="q-head">
+              <span class="q-num">Q5</span>
+              <span class="q-meta">유형: <code>multi</code> · 총 응답: 3,704 (중복 포함)</span>
+            </div>
+            <h3 class="q-title">서머너즈 워를 플레이할 때 사용하는 기기는 주로 어떤 것인가요? (복수 응답 가능)</h3>
+
+            <div class="insight">
+              <ul>
+                <li>모바일 최적화는 비즈니스 필수 조건 — <strong>약 20% PC 이용자</strong> 위한 크로스 플랫폼 클라이언트 안정성·UI 편의성 고도화 효과적</li>
+                <li>모바일은 짧은 시간 접근성 강화, PC는 고퀄리티 콘텐츠 경험 집중하는 <strong>이원화 운영</strong> 전략 유효</li>
+                <li>다양한 화면 비율·사양의 태블릿·하이엔드 스마트폰 위한 그래픽 옵션 세분화로 만족도 제고 필요</li>
+              </ul>
+            </div>
+
+            <div class="free-rank-wrap">
+              <p class="fr-caption">국가별 응답 분포 · 비율 = 해당 국가 응답 내 비율</p>
+              <table class="free-rank-table">
+                <thead><tr><th class="fr-country-col">국가</th><th>1위</th><th>2위</th><th>3위</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td class="fr-country">CNT</td>
+                    <td class="fr-cell"><span class="fr-name">모바일 기기</span><span class="fr-stat"><span class="fr-pct">79.1<i>%</i></span><span class="fr-cnt">2,931건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">PC</span><span class="fr-stat"><span class="fr-pct">19.8<i>%</i></span><span class="fr-cnt">735건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">기타 및 미응답</span><span class="fr-stat"><span class="fr-pct">1.0<i>%</i></span><span class="fr-cnt">38건</span></span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="comparison-note">
+              <div class="note-label">국가 간 비교</div>
+              <ul>
+                <li>모바일 <strong>79.1% (2,931건)</strong>으로 압도적 1위 — 모바일 중심 접근성 패턴</li>
+                <li>PC <strong>19.8% (735건)</strong> — 5명 중 1명은 고사양 환경·장시간 플레이 선호</li>
+                <li>휴대폰·PC 복합 기기·태블릿 혼재 — 멀티 디바이스 환경이 보편화</li>
+              </ul>
+            </div>
+          </article>
+
+          <!-- Q6 -->
+          <article class="q-block" id="q6">
+            <div class="q-head">
+              <span class="q-num">Q6</span>
+              <span class="q-meta">유형: <code>multi</code> · 응답 수: 5,344</span>
+            </div>
+            <h3 class="q-title">평소 즐겨 이용하는 SNS 또는 플랫폼을 선택해 주세요. (복수 응답 가능)</h3>
+
+            <div class="insight">
+              <ul>
+                <li>최고 도달률의 <strong>페이스북·인스타그램</strong>을 주력 마케팅 채널로 — 대중적 인지도 확보가 최우선</li>
+                <li>약 30% 비중의 <strong>영상·라이브 플랫폼</strong> 활용 — 고관여 유저용 실시간 소통·스트리밍 콘텐츠 강화 효과적</li>
+                <li>틱톡·디스코드는 타겟 세분화 보조 채널 — 신규 유입과 코어 커뮤니티 관리 병행 효율적</li>
+              </ul>
+            </div>
+
+            <div class="free-rank-wrap">
+              <p class="fr-caption">국가별 상위 5개 항목 · 비율 = 해당 국가 응답 내 비율</p>
+              <table class="free-rank-table">
+                <thead><tr><th class="fr-country-col">국가</th><th>1위</th><th>2위</th><th>3위</th><th>4위</th><th>5위</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td class="fr-country">CNT</td>
+                    <td class="fr-cell"><span class="fr-name">페이스북</span><span class="fr-stat"><span class="fr-pct">33.3<i>%</i></span><span class="fr-cnt">1,780건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">인스타그램</span><span class="fr-stat"><span class="fr-pct">22.3<i>%</i></span><span class="fr-cnt">1,189건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">유튜브</span><span class="fr-stat"><span class="fr-pct">16.2<i>%</i></span><span class="fr-cnt">863건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">라이브 스트리밍 플랫폼</span><span class="fr-stat"><span class="fr-pct">10.6<i>%</i></span><span class="fr-cnt">568건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">틱톡</span><span class="fr-stat"><span class="fr-pct">5.3<i>%</i></span><span class="fr-cnt">283건</span></span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="comparison-note">
+              <div class="note-label">국가 간 비교</div>
+              <ul>
+                <li>페이스북(<strong>38.0%</strong>)·인스타그램(<strong>25.4%</strong>) 등 메타 계열이 <strong>63% 이상</strong> 점유</li>
+                <li>유튜브(18.4%) + 라이브 스트리밍(12.1%) 합산 <strong>약 30%</strong> — 영상 중심 콘텐츠 소비 뚜렷</li>
+                <li>틱톡(<strong>6.0%</strong>) 등 숏폼은 상대적으로 낮음 — 목적·연령대별 이용자 분산</li>
+              </ul>
+            </div>
+          </article>
+
+          <!-- Q6-1 -->
+          <article class="q-block" id="q6-1">
+            <div class="q-head">
+              <span class="q-num">Q6-1</span>
+              <span class="q-meta">유형: <code>multi</code> · 총 응답: 3,787</span>
+            </div>
+            <h3 class="q-title">서머너즈 워 정보를 얻기 위해 이용하시는 SNS 또는 플랫폼을 선택해 주세요. (복수 응답 가능)</h3>
+
+            <div class="insight">
+              <ul>
+                <li>페이스북은 <strong>대중 캠페인 확산</strong>, 유튜브·스트리밍은 <strong>유저 리텐션 강화</strong> 교육·참여형 채널로 이원화 필요</li>
+                <li>핵심 유저층이 결집된 <strong>디스코드·레딧</strong> 커뮤니티 채널 직접 소통이 하드코어 충성도 강화의 요충지</li>
+                <li>외부 SNS 미이용 유저 위해 인게임 공지·가이드 시스템 고도화로 정보 격차 해소 효과적</li>
+              </ul>
+            </div>
+
+            <div class="free-rank-wrap">
+              <p class="fr-caption">국가별 상위 5개 항목 · 비율 = 해당 국가 응답 내 비율</p>
+              <table class="free-rank-table">
+                <thead><tr><th class="fr-country-col">국가</th><th>1위</th><th>2위</th><th>3위</th><th>4위</th><th>5위</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td class="fr-country">CNT</td>
+                    <td class="fr-cell"><span class="fr-name">Facebook</span><span class="fr-stat"><span class="fr-pct">41.1<i>%</i></span><span class="fr-cnt">1,551건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">유튜브(YouTube)</span><span class="fr-stat"><span class="fr-pct">21.4<i>%</i></span><span class="fr-cnt">809건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">라이브 스트리밍 플랫폼</span><span class="fr-stat"><span class="fr-pct">17.2<i>%</i></span><span class="fr-cnt">648건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">인스타그램(Instagram)</span><span class="fr-stat"><span class="fr-pct">9.4<i>%</i></span><span class="fr-cnt">353건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">사용자 커뮤니티 플랫폼</span><span class="fr-stat"><span class="fr-pct">4.2<i>%</i></span><span class="fr-cnt">158건</span></span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="comparison-note">
+              <div class="note-label">국가 간 비교</div>
+              <ul>
+                <li>페이스북 <strong>44.1%</strong>로 압도적 주류 정보 채널 — 유튜브(23.0%)·라이브 스트리밍(18.4%)이 뒤 이어 영상 기반 정보 습득 비중 높음</li>
+                <li>인스타그램(<strong>10.0%</strong>)·사용자 커뮤니티(<strong>4.5%</strong>)는 상대적으로 낮으나 바하무트·디스코드 같은 지역 특화 플랫폼이 심층 소통 창구</li>
+                <li>다수는 페이스북으로 소식 + 실시간 영상·특정 커뮤니티로 전략 정보 보완하는 다각화 패턴</li>
+              </ul>
+            </div>
+          </article>
+
+          <!-- Q6-2 -->
+          <article class="q-block" id="q6-2">
+            <div class="q-head">
+              <span class="q-num">Q6-2</span>
+              <span class="q-meta">유형: <code>multi</code> · 총 응답: 4,076</span>
+            </div>
+            <h3 class="q-title">서머너즈워 정보를 얻기 위해 SNS 또는 플랫폼을 즐겨 이용하는 이유는 어떤 것인가요?</h3>
+
+            <div class="insight">
+              <ul>
+                <li>이용자 <strong>약 80%가 공략 정보</strong> 갈구 — 공식 채널 통해 신뢰도 높은 덱·육성 가이드 선제 제공으로 정보 갈증 해소 필요</li>
+                <li>소통 비중 낮음 → 커뮤니티 활성화보다 <strong>직관적 정보 전달·이벤트 참여 유도(14.4%)</strong>에 운영 자원 집중 효율적</li>
+                <li>플랫폼 미이용자 위한 인게임 공략 게시판 강화 등 정보 접근 다각화 효과적</li>
+              </ul>
+            </div>
+
+            <div class="free-rank-wrap">
+              <p class="fr-caption">국가별 상위 5개 항목 · 비율 = 해당 국가 응답 내 비율</p>
+              <table class="free-rank-table">
+                <thead><tr><th class="fr-country-col">국가</th><th>1위</th><th>2위</th><th>3위</th><th>4위</th><th>5위</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td class="fr-country">CNT</td>
+                    <td class="fr-cell"><span class="fr-name">정보 검색 및 공략</span><span class="fr-stat"><span class="fr-pct">78.3<i>%</i></span><span class="fr-cnt">3,190건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">콘텐츠 시청 및 이벤트 참여</span><span class="fr-stat"><span class="fr-pct">14.4<i>%</i></span><span class="fr-cnt">585건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">미사용 및 기타</span><span class="fr-stat"><span class="fr-pct">4.7<i>%</i></span><span class="fr-cnt">190건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">소통 및 인적 네트워크</span><span class="fr-stat"><span class="fr-pct">2.6<i>%</i></span><span class="fr-cnt">107건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">보상 획득</span><span class="fr-stat"><span class="fr-pct">0.1<i>%</i></span><span class="fr-cnt">4건</span></span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="comparison-note">
+              <div class="note-label">국가 간 비교</div>
+              <ul>
+                <li><strong>78.3%</strong>가 정보 검색·공략을 최우선 목적 — 모든 국가 공통적으로 게임 성장을 위한 실용적 동기 지배</li>
+                <li>콘텐츠 시청·이벤트 참여(14.4%)가 2위지만 1위와 격차 큼, 소통(2.6%)은 매우 낮음 — 플랫폼을 사교적 공간보다 <strong>기능적 도구</strong>로 활용</li>
+                <li>미사용·기타가 <strong>4.7%</strong> 존재 — 일부 유저는 외부 플랫폼 접근에 소극적</li>
+              </ul>
+            </div>
+          </article>
+
+          <!-- Q7 -->
+          <article class="q-block" id="q7">
+            <div class="q-head">
+              <span class="q-num">Q7</span>
+              <span class="q-meta">유형: <code>multi</code> · 총 응답: 4,631</span>
+            </div>
+            <h3 class="q-title">새로운 게임을 보통 어떤 경로로 접하시게되나요? (복수 응답 가능)</h3>
+
+            <div class="insight">
+              <ul>
+                <li>지인 추천 비중 1위 — 기존 유저의 자발적 구전 효과 위한 <strong>리퍼럴 시스템·커뮤니티 강화</strong> 전략 필수</li>
+                <li>스트리밍 영향력이 광고의 2배 이상 — <strong>인플루언서 협업·플레이 영상 바이럴</strong> 확산에 마케팅 자원 우선 배정</li>
+                <li>단일 광고보다 스토어 최적화·소셜 미디어 연계 <strong>멀티채널 마케팅</strong>으로 유입 경로 시너지 극대화</li>
+              </ul>
+            </div>
+
+            <div class="free-rank-wrap">
+              <p class="fr-caption">국가별 상위 5개 항목 · 비율 = 해당 국가 응답 내 비율</p>
+              <table class="free-rank-table">
+                <thead><tr><th class="fr-country-col">국가</th><th>1위</th><th>2위</th><th>3위</th><th>4위</th><th>5위</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td class="fr-country">CNT</td>
+                    <td class="fr-cell"><span class="fr-name">주변인 추천</span><span class="fr-stat"><span class="fr-pct">27.1<i>%</i></span><span class="fr-cnt">1,254건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">동영상 및 스트리밍</span><span class="fr-stat"><span class="fr-pct">25.4<i>%</i></span><span class="fr-cnt">1,177건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">앱 스토어 및 플랫폼</span><span class="fr-stat"><span class="fr-pct">14.8<i>%</i></span><span class="fr-cnt">686건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">소셜 미디어 및 커뮤니티</span><span class="fr-stat"><span class="fr-pct">14.4<i>%</i></span><span class="fr-cnt">668건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">광고 및 마케팅</span><span class="fr-stat"><span class="fr-pct">11.1<i>%</i></span><span class="fr-cnt">513건</span></span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="comparison-note">
+              <div class="note-label">국가 간 비교</div>
+              <ul>
+                <li>주변인 추천(<strong>29.2%</strong>) + 동영상·스트리밍(<strong>27.4%</strong>) 합산 <strong>56% 이상</strong>이 핵심 경로</li>
+                <li>앱 스토어(16.0%)·소셜 미디어(15.5%)는 유사한 영향력, 광고·마케팅(<strong>11.9%</strong>)은 가장 낮은 수치</li>
+                <li>직접 마케팅보다 지인 신뢰·시각적 콘텐츠 간접 경험이 게임 선택의 주요 지표</li>
+              </ul>
+            </div>
+          </article>
+
+          <!-- Q8 -->
+          <article class="q-block" id="q8">
+            <div class="q-head">
+              <span class="q-num">Q8</span>
+              <span class="q-meta">유형: <code>free</code> · 카테고리화 응답: 1,037</span>
+            </div>
+            <h3 class="q-title">서머너즈 워 외에 관심이 있거나, 주로 플레이하는 게임이 있다면 어떤 장르인가요?</h3>
+
+            <div class="insight">
+              <ul>
+                <li>타 장르 선호 고려해 <strong>캐릭터 서사·비주얼 강조 서브컬처 요소 강화</strong>로 최신 RPG 트렌드 대응·이탈 방지 효과적</li>
+                <li>경쟁형 MOBA·FPS 유입·체류 위해 <strong>실시간 PVP 콘텐츠 고도화·랭킹 보상 강화</strong> 필요</li>
+                <li>하드코어 PC 기반 RPG 위해 크로스 플랫폼 확대 + 타 게임 비플레이 유저 위한 커뮤니티 밀착 운영으로 리텐션 강화 핵심</li>
+              </ul>
+            </div>
+
+            <div class="free-rank-wrap">
+              <p class="fr-caption">국가별 상위 5개 항목 · 비율 = 해당 국가 응답 내 비율</p>
+              <table class="free-rank-table">
+                <thead><tr><th class="fr-country-col">국가</th><th>1위</th><th>2위</th><th>3위</th><th>4위</th><th>5위</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td class="fr-country">CNT</td>
+                    <td class="fr-cell"><span class="fr-name">RPG 및 MMORPG</span><span class="fr-stat"><span class="fr-pct">26.8<i>%</i></span><span class="fr-cnt">278건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">서브컬처 및 수집형 RPG</span><span class="fr-stat"><span class="fr-pct">19.9<i>%</i></span><span class="fr-cnt">206건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">MOBA 및 대전 게임</span><span class="fr-stat"><span class="fr-pct">12.8<i>%</i></span><span class="fr-cnt">133건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">FPS 및 액션 게임</span><span class="fr-stat"><span class="fr-pct">11.1<i>%</i></span><span class="fr-cnt">115건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">전략 및 카드/보드 게임</span><span class="fr-stat"><span class="fr-pct">11.0<i>%</i></span><span class="fr-cnt">114건</span></span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="comparison-note">
+              <div class="note-label">국가 간 비교</div>
+              <ul>
+                <li>RPG·MMORPG가 <strong>32.9%</strong>로 최다, 서브컬처 RPG(<strong>24.3%</strong>)와 함께 장르 충성도 견고</li>
+                <li>MOBA(15.7%)·FPS(13.6%) 합산 <strong>약 30%</strong> — 전략 중심 SW 유저들이 실시간 컨트롤 경쟁 게임에도 관심</li>
+                <li>원신·디아블로 같은 PC/콘솔 하드코어 유저층 + 타 게임 비플레이 단일 충성층이 공존</li>
+              </ul>
+            </div>
+          </article>
+
+          <!-- Q9 -->
+          <article class="q-block" id="q9">
+            <div class="q-head">
+              <span class="q-num">Q9</span>
+              <span class="q-meta">유형: <code>free</code> · 응답 수: 1,373</span>
+            </div>
+            <h3 class="q-title">평소에 관심 갖고 즐겨 보는 인플루언서가 있다면 말씀해 주세요.</h3>
+
+            <div class="insight">
+              <ul>
+                <li>상위권 <strong>'旺來'·'大B'</strong>와 전략적 파트너십 — 신규 업데이트·심화 공략 정보 효율적 전파</li>
+                <li><strong>약 40% 미구독 층</strong> 흡수 위해 'Summoners Daily' 스타일 공식 가이드 콘텐츠 강화로 정보 접근성 제고</li>
+                <li>글로벌·현지 방송인 동시 선호 — 국가별 크로스오버 이벤트·다국어 자막 콘텐츠 확대로 사업 영향력 확장 효과적</li>
+              </ul>
+            </div>
+
+            <div class="free-rank-wrap">
+              <p class="fr-caption">국가별 상위 5개 항목 · 비율 = 해당 국가 응답 내 비율</p>
+              <table class="free-rank-table">
+                <thead><tr><th class="fr-country-col">국가</th><th>1위</th><th>2위</th><th>3위</th><th>4위</th><th>5위</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td class="fr-country">CNT</td>
+                    <td class="fr-cell"><span class="fr-name">무응답 및 없음</span><span class="fr-stat"><span class="fr-pct">35.1<i>%</i></span><span class="fr-cnt">446건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">旺來(왕라이/파인애플)</span><span class="fr-stat"><span class="fr-pct">22.4<i>%</i></span><span class="fr-cnt">284건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">大B(대B)</span><span class="fr-stat"><span class="fr-pct">20.9<i>%</i></span><span class="fr-cnt">265건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">法術(법술/마법사)</span><span class="fr-stat"><span class="fr-pct">4.5<i>%</i></span><span class="fr-cnt">57건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">ERIC.B</span><span class="fr-stat"><span class="fr-pct">3.6<i>%</i></span><span class="fr-cnt">46건</span></span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="comparison-note">
+              <div class="note-label">국가 간 비교</div>
+              <ul>
+                <li>'旺來'(<strong>25.9%</strong>) + '大B'(<strong>24.1%</strong>) 합계 <strong>50%</strong> — 전략·공략형 콘텐츠의 압도적 영향력</li>
+                <li><strong>40.6%</strong>가 특정 인플루언서 없음 — 시청 층의 절반 가까이는 뚜렷한 팬덤 미형성</li>
+                <li>'法術'(5.2%)·'ERIC.B'(4.2%) 등 중하위 + 딘터·SeanB 같은 글로벌·종합 방송인 고루 언급 — 시청 경로 다양 분포</li>
+              </ul>
+            </div>
+          </article>
+
+          <!-- Q10 -->
+          <article class="q-block" id="q10">
+            <div class="q-head">
+              <span class="q-num">Q10</span>
+              <span class="q-meta">유형: <code>single</code> · 응답 수: 2,595</span>
+            </div>
+            <h3 class="q-title">소환사님의 현재 소환사 레벨을 선택해 주세요.</h3>
+
+            <div class="insight">
+              <ul>
+                <li><strong>90% 이상이 만레벨 근접</strong> — 기존 유저 이탈 방지 위한 엔드 콘텐츠 강화·지속적 고난도 이벤트 제공 필수</li>
+                <li>신규·중급 유저 비중 <strong>10% 미만</strong> — 진입 장벽에 의한 유입 정체 가능성</li>
+                <li>저레벨 구간 부스팅 시스템·초보 보상 강화로 <strong>유저 풀 다변화</strong> 전략 필요</li>
+              </ul>
+            </div>
+
+            <div class="free-rank-wrap">
+              <p class="fr-caption">국가별 상위 5개 항목 · 비율 = 해당 국가 응답 내 비율</p>
+              <table class="free-rank-table">
+                <thead><tr><th class="fr-country-col">국가</th><th>1위</th><th>2위</th><th>3위</th><th>4위</th><th>5위</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td class="fr-country">CNT</td>
+                    <td class="fr-cell"><span class="fr-name">91~100레벨</span><span class="fr-stat"><span class="fr-pct">88.5<i>%</i></span><span class="fr-cnt">2,297명</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">26~50레벨</span><span class="fr-stat"><span class="fr-pct">2.8<i>%</i></span><span class="fr-cnt">73명</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">51~70레벨</span><span class="fr-stat"><span class="fr-pct">2.5<i>%</i></span><span class="fr-cnt">64명</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">71~90레벨</span><span class="fr-stat"><span class="fr-pct">2.3<i>%</i></span><span class="fr-cnt">59명</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">선택 안 함</span><span class="fr-stat"><span class="fr-pct">2.0<i>%</i></span><span class="fr-cnt">53명</span></span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="comparison-note">
+              <div class="note-label">국가 간 비교</div>
+              <ul>
+                <li>91~100레벨이 <strong>90.2% (2,297명)</strong> 압도적 집중 — 국가 편차 없이 고레벨 유저 중심의 성숙기 단계</li>
+                <li>26~50(2.9%)·51~70(2.5%) 등 하위 레벨은 모두 <strong>3% 미만</strong> — 대부분 활성 이용자가 최종 단계 도달</li>
+              </ul>
+            </div>
+          </article>
+
+          <!-- Q11 -->
+          <article class="q-block" id="q11">
+            <div class="q-head">
+              <span class="q-num">Q11</span>
+              <span class="q-meta">유형: <code>single</code> · 응답 수: 2,595</span>
+            </div>
+            <h3 class="q-title">소환사님은 일주일에 서머너즈 워를 보통 며칠 접속하시나요?</h3>
+
+            <div class="insight">
+              <ul>
+                <li>일일 접속 비중 매우 높음 — <strong>데일리 퀘스트·출석 보상</strong> 품질 상시 모니터링으로 접속 동기 지속 부여가 운영 핵심</li>
+                <li>'불규칙 접속' 그룹을 정기 접속 유도하는 <strong>복귀·리텐션 이벤트</strong> 병행 효과적</li>
+                <li>매일 접속 고관여 유저 타겟 <strong>구독형 상품 다각화</strong>로 매출 안정성 극대화</li>
+              </ul>
+            </div>
+
+            <div class="free-rank-wrap">
+              <p class="fr-caption">국가별 상위 5개 항목 · 비율 = 해당 국가 응답 내 비율</p>
+              <table class="free-rank-table">
+                <thead><tr><th class="fr-country-col">국가</th><th>1위</th><th>2위</th><th>3위</th><th>4위</th><th>5위</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td class="fr-country">CNT</td>
+                    <td class="fr-cell"><span class="fr-name">매일 접속</span><span class="fr-stat"><span class="fr-pct">84.5<i>%</i></span><span class="fr-cnt">2,194명</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">불규칙하게 접속</span><span class="fr-stat"><span class="fr-pct">5.9<i>%</i></span><span class="fr-cnt">152명</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">주 5일 이상</span><span class="fr-stat"><span class="fr-pct">5.4<i>%</i></span><span class="fr-cnt">139명</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">선택 안 함</span><span class="fr-stat"><span class="fr-pct">1.8<i>%</i></span><span class="fr-cnt">48명</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">주 3일 이상</span><span class="fr-stat"><span class="fr-pct">1.7<i>%</i></span><span class="fr-cnt">44명</span></span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="comparison-note">
+              <div class="note-label">국가 간 비교</div>
+              <ul>
+                <li>'매일 접속'이 <strong>85.1% (2,194명)</strong>으로 압도 — '불규칙(5.9%)'·'주 5일 이상(5.4%)' 대비 매우 높음</li>
+                <li>대부분 유저가 접속을 일상적 습관으로 인식 — 주 5일 이상 포함 시 핵심 충성층이 <strong>약 90%</strong> 상회</li>
+              </ul>
+            </div>
+          </article>
+
+          <!-- Q12 -->
+          <article class="q-block" id="q12">
+            <div class="q-head">
+              <span class="q-num">Q12</span>
+              <span class="q-meta">유형: <code>single</code> · 응답 수: 2,595</span>
+            </div>
+            <h3 class="q-title">접속했을 때 보통 어느 정도 시간동안 플레이하나요?</h3>
+
+            <div class="insight">
+              <ul>
+                <li>평균 <strong>1~2시간</strong>을 기준으로 일일 콘텐츠 분량 최적화 + 2시간 이상 몰입 유저용 심화 목표 제공의 이원화 전략 필요</li>
+                <li><strong>17.9% 고관여 유저</strong>가 콘텐츠 부족 느끼지 않도록 무한 경쟁·수집 요소 같은 장기 동기 부여 효과적</li>
+                <li>단기 접속 유저(<strong>5.8%</strong>) 위한 빠른 보상 획득 시스템 유지로 사용자 저변 확장</li>
+              </ul>
+            </div>
+
+            <div class="free-rank-wrap">
+              <p class="fr-caption">국가별 상위 5개 항목 · 비율 = 해당 국가 응답 내 비율</p>
+              <table class="free-rank-table">
+                <thead><tr><th class="fr-country-col">국가</th><th>1위</th><th>2위</th><th>3위</th><th>4위</th><th>5위</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td class="fr-country">CNT</td>
+                    <td class="fr-cell"><span class="fr-name">1~2시간</span><span class="fr-stat"><span class="fr-pct">28.2<i>%</i></span><span class="fr-cnt">731명</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">2~5시간</span><span class="fr-stat"><span class="fr-pct">24.0<i>%</i></span><span class="fr-cnt">624명</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">30분~1시간</span><span class="fr-stat"><span class="fr-pct">20.3<i>%</i></span><span class="fr-cnt">528명</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">5시간 이상</span><span class="fr-stat"><span class="fr-pct">17.1<i>%</i></span><span class="fr-cnt">443명</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">30분 이내</span><span class="fr-stat"><span class="fr-pct">5.5<i>%</i></span><span class="fr-cnt">144명</span></span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="comparison-note">
+              <div class="note-label">국가 간 비교</div>
+              <ul>
+                <li>1~2시간(<strong>29.6%</strong>) + 2~5시간(<strong>25.3%</strong>) 합산 <strong>54.9%</strong> — 한 번 접속 시 상당 시간 몰입</li>
+                <li>30분 미만 단기 접속은 <strong>5.8%</strong>로 매우 낮음, 5시간 이상 헤비 유저 <strong>17.9%</strong> — 충성도 높은 이용자층 두텁게 형성</li>
+                <li>전반적으로 1시간 이상 플레이 비중이 <strong>70% 상회</strong> — 장기 체류형 콘텐츠 선호</li>
+              </ul>
+            </div>
+          </article>
+
+          <!-- Q13 -->
+          <article class="q-block" id="q13">
+            <div class="q-head">
+              <span class="q-num">Q13</span>
+              <span class="q-meta">유형: <code>single</code> · 응답 수: 2,595</span>
+            </div>
+            <h3 class="q-title">보통 접속하여 집중적으로 플레이하는 시간대는 언제인가요?</h3>
+
+            <div class="insight">
+              <ul>
+                <li>핵심 시간대 <strong>20:00~24:00</strong>에 주요 이벤트·실시간 콘텐츠·서버 운영 집중으로 동접·매출 극대화 핵심</li>
+                <li><strong>31.2% 불규칙 이용자</strong> 위한 '일일 누적 보상'·'유연한 푸시 알림' 전략 필요</li>
+                <li>이용률 낮은 오전 시간대(<strong>6.0%</strong>)는 정기 점검·시스템 업데이트로 활용 — 사용자 불편 최소화 효율적</li>
+              </ul>
+            </div>
+
+            <div class="free-rank-wrap">
+              <p class="fr-caption">국가별 상위 5개 항목 · 비율 = 해당 국가 응답 내 비율</p>
+              <table class="free-rank-table">
+                <thead><tr><th class="fr-country-col">국가</th><th>1위</th><th>2위</th><th>3위</th><th>4위</th><th>5위</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td class="fr-country">CNT</td>
+                    <td class="fr-cell"><span class="fr-name">20:00~24:00</span><span class="fr-stat"><span class="fr-pct">38.5<i>%</i></span><span class="fr-cnt">998명</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">선택 안 함</span><span class="fr-stat"><span class="fr-pct">29.5<i>%</i></span><span class="fr-cnt">765명</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">16:00~20:00</span><span class="fr-stat"><span class="fr-pct">13.4<i>%</i></span><span class="fr-cnt">349명</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">12:00~15:00</span><span class="fr-stat"><span class="fr-pct">7.4<i>%</i></span><span class="fr-cnt">193명</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">06:00~12:00</span><span class="fr-stat"><span class="fr-pct">5.6<i>%</i></span><span class="fr-cnt">146명</span></span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="comparison-note">
+              <div class="note-label">국가 간 비교</div>
+              <ul>
+                <li>20:00~24:00 시간대가 <strong>40.7%</strong> — 저녁 황금 시간대 집중도 가장 높음</li>
+                <li>16:00~20:00(14.2%) 포함 오후 4시 이후 사용자가 과반 이상 — 오전·낮(06:00~15:00)은 <strong>약 13.9%</strong>로 상대적으로 낮음</li>
+                <li>'선택 안 함' 응답이 <strong>31.2%</strong>로 2위 — 특정 시간 구애받지 않는 불규칙 접속층도 상당수</li>
+              </ul>
+            </div>
+          </article>
+
+          <!-- Q14 -->
+          <article class="q-block" id="q14">
+            <div class="q-head">
+              <span class="q-num">Q14</span>
+              <span class="q-meta">유형: <code>multi</code> · 총 응답: 6,313 (중복 포함)</span>
+            </div>
+            <h3 class="q-title">현재 소환사님께서 서머너즈 워를 계속 플레이하게 만드는 매력적인 콘텐츠를 골라주세요. (복수 응답 가능)</h3>
+
+            <div class="insight">
+              <ul>
+                <li>소환·수집이 가장 강력한 동기 — 신규 캐릭터 출시 연계 <strong>수집 성취감 극대화</strong>가 수익 모델 핵심</li>
+                <li>PVE·PVP 선호 균형 — 수집 캐릭터 다각도 활용 위한 <strong>신규 전장·전략 밸런스</strong>가 리텐션 필수</li>
+                <li>장기 유저 정서적 유대 고려해 <strong>길드 시스템 고도화</strong>·커뮤니티 기반 운영 강화로 핵심층 이탈 방지</li>
+              </ul>
+            </div>
+
+            <div class="free-rank-wrap">
+              <p class="fr-caption">국가별 상위 5개 항목 · 비율 = 해당 국가 응답 내 비율</p>
+              <table class="free-rank-table">
+                <thead><tr><th class="fr-country-col">국가</th><th>1위</th><th>2위</th><th>3위</th><th>4위</th><th>5위</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td class="fr-country">CNT</td>
+                    <td class="fr-cell"><span class="fr-name">PVE 콘텐츠</span><span class="fr-stat"><span class="fr-pct">36.9<i>%</i></span><span class="fr-cnt">2,331건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">소환 및 수집</span><span class="fr-stat"><span class="fr-pct">34.4<i>%</i></span><span class="fr-cnt">2,169건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">PVP 콘텐츠</span><span class="fr-stat"><span class="fr-pct">27.5<i>%</i></span><span class="fr-cnt">1,733건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">습관 및 정서</span><span class="fr-stat"><span class="fr-pct">0.4<i>%</i></span><span class="fr-cnt">28건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">시스템 및 기타 의견</span><span class="fr-stat"><span class="fr-pct">0.3<i>%</i></span><span class="fr-cnt">19건</span></span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="comparison-note">
+              <div class="note-label">국가 간 비교</div>
+              <ul>
+                <li>PVE(<strong>37.1%</strong>)·소환 및 수집(<strong>34.5%</strong>)이 핵심 매력 — 캐릭터 획득·성장이 게임 유지의 근간</li>
+                <li>PVP(<strong>27.6%</strong>)도 높은 선택 — 수집 결과물 증명하는 경쟁 전장의 중요도 확인</li>
+                <li>습관·정서(0.4%) 정성적 요인은 수치상 낮지만 10년 장기 서비스의 영향으로 충성층에서 유효한 리텐션 요소</li>
+              </ul>
+            </div>
+          </article>
+
+          <!-- Q14-1 -->
+          <article class="q-block" id="q14-1">
+            <div class="q-head">
+              <span class="q-num">Q14-1</span>
+              <span class="q-meta">유형: <code>free</code> · 응답 수: 1,423</span>
+            </div>
+            <h3 class="q-title">해당 콘텐츠를 선택하신 이유가 있다면 말씀해 주세요.</h3>
+
+            <div class="insight">
+              <ul>
+                <li>핵심 재미인 수집·전략 성취감 극대화 위해 <strong>빛/암 타겟 이벤트·룬 조합 가이드</strong> 강화 필요</li>
+                <li>낮은 소환 확률·RNG 피로도 확인 — <strong>천장 시스템·확정 보상 BM 고도화</strong>로 유저 이탈 방지</li>
+                <li>일일 퀘스트 습관 형성 넘어 장기 근속 유도할 <strong>길드 협동·전략 경쟁 콘텐츠</strong> 지속 업데이트가 사업 성장 핵심</li>
+              </ul>
+            </div>
+
+            <div class="free-rank-wrap">
+              <p class="fr-caption">국가별 상위 5개 항목 · 비율 = 해당 국가 응답 내 비율</p>
+              <table class="free-rank-table">
+                <thead><tr><th class="fr-country-col">국가</th><th>1위</th><th>2위</th><th>3위</th><th>4위</th><th>5위</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td class="fr-country">CNT</td>
+                    <td class="fr-cell"><span class="fr-name">수집 및 소환</span><span class="fr-stat"><span class="fr-pct">33.5<i>%</i></span><span class="fr-cnt">477건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">게임성 및 비주얼</span><span class="fr-stat"><span class="fr-pct">18.6<i>%</i></span><span class="fr-cnt">265건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">전략 및 전투</span><span class="fr-stat"><span class="fr-pct">17.8<i>%</i></span><span class="fr-cnt">254건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">보상 및 파밍</span><span class="fr-stat"><span class="fr-pct">9.3<i>%</i></span><span class="fr-cnt">132건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">편의성 및 습관</span><span class="fr-stat"><span class="fr-pct">7.2<i>%</i></span><span class="fr-cnt">102건</span></span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="comparison-note">
+              <div class="note-label">국가 간 비교</div>
+              <ul>
+                <li>수집·소환(<strong>38.8%</strong>)이 전 국가 공통 가장 압도적 동기 — 게임성·비주얼(21.5%)·전략·전투(20.7%)가 근소 차로 뒤따름</li>
+                <li>빛/암 캐릭터 획득·도감 완성에 강한 애착 — 단순 보상·파밍(10.7%)보다 <strong>덱 연구·승리 전략적 성취감</strong>에 높은 가치 부여</li>
+              </ul>
+            </div>
+          </article>
+
+          <!-- Q15 -->
+          <article class="q-block" id="q15">
+            <div class="q-head">
+              <span class="q-num">Q15</span>
+              <span class="q-meta">유형: <code>multi</code> · 총 응답: 5,547 (중복 포함)</span>
+            </div>
+            <h3 class="q-title">TOMORROW 업데이트 내용 중 만족하시는 부분을 모두 선택해 주세요. (복수 응답 가능)</h3>
+
+            <div class="insight">
+              <ul>
+                <li>즉각적 보상 효율·시간 절약형 콘텐츠에 가장 민감 — 향후 업데이트 시 <strong>보상 가시성</strong> 높이는 사업 전략 유효</li>
+                <li>시스템 개편 시 유저 피로도 최소화 위해 <strong>콘텐츠 직관성 강화</strong> 운영 필요</li>
+                <li>신규 유입 전용 혜택 + 기존 유저 편의 동시 고려한 <strong>균형 있는 업데이트 로드맵</strong> 수립 효과적</li>
+              </ul>
+            </div>
+
+            <div class="free-rank-wrap">
+              <p class="fr-caption">국가별 상위 5개 항목 · 비율 = 해당 국가 응답 내 비율</p>
+              <table class="free-rank-table">
+                <thead><tr><th class="fr-country-col">국가</th><th>1위</th><th>2위</th><th>3위</th><th>4위</th><th>5위</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td class="fr-country">CNT</td>
+                    <td class="fr-cell"><span class="fr-name">에밀리아의 행운</span><span class="fr-stat"><span class="fr-pct">28.1<i>%</i></span><span class="fr-cnt">1,558건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">탐색 전투</span><span class="fr-stat"><span class="fr-pct">24.9<i>%</i></span><span class="fr-cnt">1,378건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">신규 소환사 전용 소환</span><span class="fr-stat"><span class="fr-pct">11.3<i>%</i></span><span class="fr-cnt">628건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">차원 홀 개편</span><span class="fr-stat"><span class="fr-pct">10.5<i>%</i></span><span class="fr-cnt">582건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">PvP 보상 상향</span><span class="fr-stat"><span class="fr-pct">8.5<i>%</i></span><span class="fr-cnt">472건</span></span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="comparison-note">
+              <div class="note-label">국가 간 비교</div>
+              <ul>
+                <li>에밀리아의 행운(<strong>33.7%</strong>) + 탐색 전투(<strong>29.8%</strong>)가 합산 <strong>60% 이상</strong> — 보상 효율·편의성 개선에 강한 선호</li>
+                <li>신규 소환사 전용 소환(13.6%)·차원 홀 개편(12.6%)이 뒤를 이어 시스템 전반 개선이 고르게 긍정 평가</li>
+                <li>국가별 공통적으로 실질적 혜택 이벤트·플레이 피로도 낮추는 기능이 핵심 만족 요인</li>
+              </ul>
+            </div>
+          </article>
+
+          <!-- Q15-1 -->
+          <article class="q-block" id="q15-1">
+            <div class="q-head">
+              <span class="q-num">Q15-1</span>
+              <span class="q-meta">유형: <code>free</code> · 응답 수: 980</span>
+            </div>
+            <h3 class="q-title">위와 같이 답변해주신 이유나 개선이 필요하다고 느낀 부분이 있다면 말씀해 주세요.</h3>
+
+            <div class="insight">
+              <ul>
+                <li>시간 절약 선호도 반영해 <strong>탐색 전투를 차원홀 등 타 콘텐츠로 확장</strong>해 유저 이탈 방지·플레이 효율 극대화 효과적</li>
+                <li>소환 천장 부재·낮은 확률이 결제 피로도 가중 — <strong>확률 보정·확정 획득 루트</strong>로 매출 안정성 확보 필요</li>
+                <li>특정 캐릭터 의존도 낮추는 난이도 조절·보상 현실화는 신규·라이트 유저 진입 장벽 완화의 핵심 운영 전략</li>
+              </ul>
+            </div>
+
+            <div class="free-rank-wrap">
+              <p class="fr-caption">국가별 상위 5개 항목 · 비율 = 해당 국가 응답 내 비율</p>
+              <table class="free-rank-table">
+                <thead><tr><th class="fr-country-col">국가</th><th>1위</th><th>2위</th><th>3위</th><th>4위</th><th>5위</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td class="fr-country">CNT</td>
+                    <td class="fr-cell"><span class="fr-name">편의성 및 시간 절약</span><span class="fr-stat"><span class="fr-pct">22.9<i>%</i></span><span class="fr-cnt">224건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">소환 및 캐릭터 성장</span><span class="fr-stat"><span class="fr-pct">19.1<i>%</i></span><span class="fr-cnt">187건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">콘텐츠 및 시스템 조정</span><span class="fr-stat"><span class="fr-pct">17.1<i>%</i></span><span class="fr-cnt">168건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">장비 및 재화</span><span class="fr-stat"><span class="fr-pct">17.1<i>%</i></span><span class="fr-cnt">168건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">긍정적 평가</span><span class="fr-stat"><span class="fr-pct">15.2<i>%</i></span><span class="fr-cnt">149건</span></span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="comparison-note">
+              <div class="note-label">국가 간 비교</div>
+              <ul>
+                <li>편의성·시간 절약 응답이 <strong>25.0%</strong>로 최다, 소환·캐릭터 성장(<strong>20.9%</strong>)이 뒤를 이어 핵심 성장 경험에 대한 갈증</li>
+                <li>시스템 조정·장비 항목은 각각 <strong>18.8%</strong> 동일 비중 — 게임 밸런스에 대한 높은 민감도</li>
+                <li>편의성에는 <strong>16.6%</strong>가 만족 표하지만 소환 확률·천장 부재 불만은 국가 불문 공통</li>
+              </ul>
+            </div>
+          </article>
+
+          <!-- Q16 -->
+          <article class="q-block" id="q16">
+            <div class="q-head">
+              <span class="q-num">Q16</span>
+              <span class="q-meta">유형: <code>free</code> · 응답 수: 391</span>
+            </div>
+            <h3 class="q-title">이번 TOMORROW 업데이트에 대해 전체적으로 느끼신 점이나 의견이 있으시다면 자유롭게 말씀해 주세요.</h3>
+
+            <div class="insight">
+              <ul>
+                <li>오프라인 전투 도입으로 게임 체류 방식 변화 — <strong>마나석·수정 등 소모성 재화 가치 재설정·공급처 다변화</strong> 운영 전략 필요</li>
+                <li>룬 인벤토리 확장 등 <strong>편의성 유료 상품 니즈</strong>는 BM 적극 반영, 신규 콘텐츠 진입 장벽·광암 소환 불만은 밸런스 조정 시급</li>
+                <li>효율 중심 업데이트 방향성 유지 + <strong>자원 결핍 해소 이벤트</strong> 배치 효과적</li>
+              </ul>
+            </div>
+
+            <div class="free-rank-wrap">
+              <p class="fr-caption">국가별 상위 5개 항목 · 비율 = 해당 국가 응답 내 비율</p>
+              <table class="free-rank-table">
+                <thead><tr><th class="fr-country-col">국가</th><th>1위</th><th>2위</th><th>3위</th><th>4위</th><th>5위</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td class="fr-country">CNT</td>
+                    <td class="fr-cell"><span class="fr-name">편의성 개선 및 시간 절약</span><span class="fr-stat"><span class="fr-pct">30.2<i>%</i></span><span class="fr-cnt">118건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">소환 및 보상</span><span class="fr-stat"><span class="fr-pct">24.8<i>%</i></span><span class="fr-cnt">97건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">콘텐츠 및 업데이트 만족도</span><span class="fr-stat"><span class="fr-pct">13.3<i>%</i></span><span class="fr-cnt">52건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">게임 서비스 및 환경</span><span class="fr-stat"><span class="fr-pct">10.7<i>%</i></span><span class="fr-cnt">42건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">시스템 및 UI</span><span class="fr-stat"><span class="fr-pct">9.7<i>%</i></span><span class="fr-cnt">38건</span></span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="comparison-note">
+              <div class="note-label">국가 간 비교</div>
+              <ul>
+                <li>'편의성 개선·시간 절약'이 <strong>34.0%</strong>로 최다 — 오프라인 방치형 시스템에 대한 강력한 지지</li>
+                <li>'소환·보상' <strong>28.0%</strong>로 자원 수급 관심 높음 — '콘텐츠 만족도'는 <strong>15.0%</strong></li>
+                <li>모든 지역에서 피로도 감소 긍정 평가 + <strong>파밍 가속화에 따른 재화 부족·인벤토리 관리 불편</strong>이 공통 개선 과제</li>
+              </ul>
+            </div>
+          </article>
+
+          <!-- Q17 -->
+          <article class="q-block" id="q17">
+            <div class="q-head">
+              <span class="q-num">Q17</span>
+              <span class="q-meta">유형: <code>free</code> · 응답 수: 996</span>
+            </div>
+            <h3 class="q-title">앞으로 게임 내에 추가되거나 업데이트 되었으면 하는 내용이 있다면 말씀해 주세요.</h3>
+
+            <div class="insight">
+              <ul>
+                <li><strong>광암 소환 천장 도입·획득 경로 다변화</strong>가 박탈감 완화·장기 리텐션 확보의 필수 전략</li>
+                <li>대량 진화·전투 AI 설정 등 <strong>QoL 개선</strong>으로 소모적 플레이 시간 유의미하게 단축 필요</li>
+                <li>고착화된 메타 타파 위해 <strong>14.2% 기대 콜라보·밸런스 패치</strong> 연계로 신규 매출원·게임 활력 동시 도모</li>
+              </ul>
+            </div>
+
+            <div class="free-rank-wrap">
+              <p class="fr-caption">국가별 상위 5개 항목 · 비율 = 해당 국가 응답 내 비율</p>
+              <table class="free-rank-table">
+                <thead><tr><th class="fr-country-col">국가</th><th>1위</th><th>2위</th><th>3위</th><th>4위</th><th>5위</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td class="fr-country">CNT</td>
+                    <td class="fr-cell"><span class="fr-name">광암 및 소환 개선</span><span class="fr-stat"><span class="fr-pct">26.7<i>%</i></span><span class="fr-cnt">266건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">마령 및 밸런스 조정</span><span class="fr-stat"><span class="fr-pct">14.6<i>%</i></span><span class="fr-cnt">145건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">편의성 및 UX 개선</span><span class="fr-stat"><span class="fr-pct">10.7<i>%</i></span><span class="fr-cnt">107건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">게임 콘텐츠 및 시스템</span><span class="fr-stat"><span class="fr-pct">10.6<i>%</i></span><span class="fr-cnt">106건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">콜라보레이션</span><span class="fr-stat"><span class="fr-pct">10.3<i>%</i></span><span class="fr-cnt">103건</span></span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="comparison-note">
+              <div class="note-label">국가 간 비교</div>
+              <ul>
+                <li>광암 소환 개선이 <strong>36.6% (266건)</strong>로 압도적 1위 — 2위 밸런스 조정(<strong>19.9%</strong>) 대비 <strong>1.8배</strong> 격차의 공통 최우선 과제</li>
+                <li>편의성 개선(14.7%)·콘텐츠 강화(14.6%)·콜라보(14.2%)는 모두 14%대 유사 비중</li>
+                <li>새 콘텐츠 추가보다 <strong>소환 확률 불만 해소·반복 플레이 피로도 시스템 보완</strong>을 강력히 희망</li>
+              </ul>
+            </div>
+          </article>
+
+          <!-- Q18 -->
+          <article class="q-block" id="q18">
+            <div class="q-head">
+              <span class="q-num">Q18</span>
+              <span class="q-meta">유형: <code>free</code> · 응답 수: 1,788</span>
+            </div>
+            <h3 class="q-title">서머너즈 워와 콜라보를 가장 원하는 장르나 IP가 있다면 말씀해 주세요.</h3>
+
+            <div class="insight">
+              <ul>
+                <li><strong>드래곤볼·원피스 메가 IP</strong> 협업은 글로벌 매출 극대화·휴면 유저 복귀의 확실한 카드</li>
+                <li>'나 혼자만 레벨업'·'치이카와' 등 트렌디·이색 콜라보 니즈 동시 확인 — <strong>정기 메가 + 틈새 콜라보 다각화 전략</strong> 유효</li>
+                <li>콜라보 신중론(<strong>19.1%</strong>) 적지 않음 — 신규 캐릭터가 기존 캐릭터 가치 훼손 안 하도록 <strong>정교한 밸런싱·유기적 통합</strong> 집중 필요</li>
+              </ul>
+            </div>
+
+            <div class="free-rank-wrap">
+              <p class="fr-caption">국가별 상위 5개 항목 · 비율 = 해당 국가 응답 내 비율</p>
+              <table class="free-rank-table">
+                <thead><tr><th class="fr-country-col">국가</th><th>1위</th><th>2위</th><th>3위</th><th>4위</th><th>5위</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td class="fr-country">CNT</td>
+                    <td class="fr-cell"><span class="fr-name">드래곤볼</span><span class="fr-stat"><span class="fr-pct">19.1<i>%</i></span><span class="fr-cnt">230건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">원피스</span><span class="fr-stat"><span class="fr-pct">16.0<i>%</i></span><span class="fr-cnt">193건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">없음</span><span class="fr-stat"><span class="fr-pct">12.4<i>%</i></span><span class="fr-cnt">150건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">나루토</span><span class="fr-stat"><span class="fr-pct">10.5<i>%</i></span><span class="fr-cnt">126건</span></span></td>
+                    <td class="fr-cell"><span class="fr-name">헌터X헌터</span><span class="fr-stat"><span class="fr-pct">7.2<i>%</i></span><span class="fr-cnt">87건</span></span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="comparison-note">
+              <div class="note-label">국가 간 비교</div>
+              <ul>
+                <li>드래곤볼(<strong>29.3%</strong>)·원피스(<strong>24.6%</strong>)가 합산 과반에 가까운 비중 — 고전 일본 소년 만화 IP 압도적 선호</li>
+                <li>나루토(16.0%)·헌터X헌터(11.1%) 포함 상위 4개 IP 모두 소년 점프 액션 판타지 계열 공유</li>
+                <li>협업 미희망 응답도 <strong>19.1%</strong>로 3위 — 팬덤의 신중한 태도 확인. 전통적 강자 IP가 국가 불문 강력한 소구력 입증</li>
+              </ul>
+            </div>
+          </article>
+
+        </section>
+
+      </main>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── 표 위 .insight + 표 아래 .comparison-note 를 단일 .insight 로 통합 ──
+// (위아래 분리 시 동선 단절 → 한 블록 안에 두되, sub-label로 시사점/국가 간 비교 그룹 구분)
+(function() {
+  document.querySelectorAll('.q-block, .cross-block').forEach(function(block) {
+    var insight = block.querySelector('.insight');
+    var note = block.querySelector('.comparison-note');
+    if (!insight || !note) return;
+
+    var noteUl = note.querySelector('ul');
+    if (!noteUl) { note.remove(); return; }
+
+    // 1) 기존 .insight ul 앞에 "시사점" sub-label 삽입
+    var insightUl = insight.querySelector(':scope > ul');
+    if (insightUl && !insight.querySelector('.insight-sublabel')) {
+      var label1 = document.createElement('div');
+      label1.className = 'insight-sublabel';
+      label1.textContent = '시사점';
+      insight.insertBefore(label1, insightUl);
+    }
+
+    // 2) "국가 간 비교" sub-label + 비교 ul 을 insight 끝에 append
+    var label2 = document.createElement('div');
+    label2.className = 'insight-sublabel insight-sublabel-muted';
+    label2.textContent = '국가 간 비교';
+    insight.appendChild(label2);
+    insight.appendChild(noteUl);
+
+    note.remove();
+  });
+})();
+
+// ── DEMO ONLY: 14개국 더미 행 자동 생성 (실데이터 들어오면 이 블록 통째로 삭제) ──
+(function() {
+  // CNT(진본)는 스위처 칩 순서와 동일하게 CNS와 DE 사이에 위치 —
+  //   BEFORE 그룹은 CNT 행 앞에 삽입, AFTER 그룹은 CNT 행 뒤에 추가
+  var DEMO_BEFORE = ['KO','EN','JA','CNS'];
+  var DEMO_AFTER  = ['DE','FR','ES','PT','ID','TH','VN','IT','TR','AR'];
+
+  function parseNum(text) {
+    var m = text && text.replace(/,/g, '').match(/[\d.]+/);
+    return m ? parseFloat(m[0]) : null;
+  }
+  function formatInt(n) { return Math.max(0, Math.round(n)).toLocaleString('en-US'); }
+
+  document.querySelectorAll('.free-rank-table').forEach(function(table) {
+    var tbody = table.querySelector('tbody');
+    if (!tbody) return;
+    var cntRow = tbody.querySelector('tr');
+    if (!cntRow) return;
+
+    function buildRow(code, i) {
+      var clone = cntRow.cloneNode(true);
+      clone.classList.add('is-demo-row');
+
+      var countryCell = clone.querySelector('.fr-country');
+      if (countryCell) {
+        countryCell.textContent = code;
+        countryCell.classList.add('is-demo');
+      }
+
+      clone.querySelectorAll('.fr-cell').forEach(function(cell, j) {
+        if (cell.classList.contains('fr-empty')) return;
+        var pctEl = cell.querySelector('.fr-pct');
+        var cntEl = cell.querySelector('.fr-cnt');
+        if (!pctEl || !cntEl) return;
+
+        var origPct = parseNum(pctEl.textContent);
+        var origCnt = parseNum(cntEl.textContent);
+        if (origPct == null || origCnt == null || origPct === 0) return;
+
+        // 결정적(deterministic) variation — 같은 (국가, 순위)는 항상 같은 값
+        var raw = (i * 17 + j * 31 + 7) % 61 - 30; // -30..30
+        var factor = 1 + raw / 100;                 // 0.70..1.30
+        var newPct = Math.max(0.1, Math.round(origPct * factor * 10) / 10);
+        var newCnt = Math.max(1, Math.round(origCnt * (newPct / origPct)));
+
+        // 단위 (명/건) 유지
+        var unitMatch = cntEl.textContent.match(/(명|건)/);
+        var unit = unitMatch ? unitMatch[1] : '명';
+
+        pctEl.innerHTML = newPct.toFixed(1) + '<i>%</i>';
+        cntEl.textContent = formatInt(newCnt) + unit;
+      });
+
+      return clone;
+    }
+
+    DEMO_BEFORE.forEach(function(code, idx) {
+      tbody.insertBefore(buildRow(code, idx), cntRow);
+    });
+    DEMO_AFTER.forEach(function(code, idx) {
+      tbody.appendChild(buildRow(code, DEMO_BEFORE.length + idx));
+    });
+  });
+})();
+
+// ── 옛 q-meta 마크업을 신 q-tag 칩으로 변환 (단일 리포트와 동일 패턴) ──
+(function() {
+  var typeMap = { single: '단일선택', multi: '다중선택', free: '주관식' };
+  document.querySelectorAll('.q-block').forEach(function(block) {
+    var head = block.querySelector('.q-head');
+    var oldMeta = head && head.querySelector('.q-meta');
+    var title = block.querySelector(':scope > h3.q-title');
+    if (!head || !oldMeta || !title) return;
+    var t = (oldMeta.textContent.match(/(single|multi|free)/i) || [])[1];
+    var rest = oldMeta.textContent.replace(/유형\s*:\s*\w+/, '').trim();
+    var cnt = (rest.match(/[\d,]+/) || [''])[0];
+    var lbl = /총\s*응답/.test(rest) ? '총 응답'
+            : /카테고리화\s*응답/.test(rest) ? '카테고리화 응답' : '응답';
+    var unit = /중복\s*포함/.test(rest) ? '건' : '명';
+    oldMeta.remove();
+    head.appendChild(title);
+    if (t) {
+      var typeTag = document.createElement('span');
+      typeTag.className = 'q-tag q-tag-type';
+      typeTag.textContent = typeMap[t.toLowerCase()];
+      head.appendChild(typeTag);
+    }
+    if (cnt) {
+      var countTag = document.createElement('span');
+      countTag.className = 'q-tag q-tag-count';
+      countTag.textContent = lbl + ' ' + cnt + unit;
+      head.appendChild(countTag);
+    }
+  });
+})();
+
+// ── TOC active highlight (IntersectionObserver) ──
+(function() {
+  var allLinks = document.querySelectorAll('.toc-list a');
+  if (!allLinks.length) return;
+  // group links by target id
+  var linksByTarget = {};
+  allLinks.forEach(function(a) {
+    var id = (a.getAttribute('href') || '').slice(1);
+    if (!id) return;
+    if (!linksByTarget[id]) linksByTarget[id] = [];
+    linksByTarget[id].push(a);
+  });
+  var observer = new IntersectionObserver(function(entries) {
+    entries.forEach(function(e) {
+      if (!e.isIntersecting) return;
+      var id = e.target.id;
+      allLinks.forEach(function(l) { l.classList.remove('active'); });
+      (linksByTarget[id] || []).forEach(function(l) { l.classList.add('active'); });
+    });
+  }, { rootMargin: '-15% 0px -75% 0px', threshold: 0 });
+  Object.keys(linksByTarget).forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) observer.observe(el);
+  });
+})();
+</script>
+
+</body>
+</html>
